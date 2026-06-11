@@ -1,0 +1,2 @@
+start lynx/strap flex=W_y      ars=GSW_r   nós=4,000,171  melhor=88
+BEST: 88

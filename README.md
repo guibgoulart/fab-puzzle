@@ -5,7 +5,7 @@ game state (hand, arsenal, equipment, stacked deck/graveyard) and must find the
 **maximum-damage line** in a single turn.
 
 First scenario: **Katsu, the Wanderer** with a perfect hand against a passive
-opponent. Optimizer record: **90 damage** (starting life: 40).
+opponent. Optimizer record: **89 damage** (starting life: 40).
 
 ## Run it
 

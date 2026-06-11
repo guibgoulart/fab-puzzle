@@ -15,10 +15,11 @@ computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
 - **All code, docs, commits in English.**
 - **Rules parity is sacred**: `src/engine.js` and `katsu_sim.py` implement the
   same game rules. Any rules change must land in BOTH, and golden-line replays
-  (71/79/90) must still validate.
+  (71/79/89) must still validate.
 - **Verify card text against the canonical DB** before encoding it:
   the-fab-cube/flesh-and-blood-cards JSON. Do not trust memory or store pages.
-  Known traps: Bonds of Ancestry's search trigger is combo-gated; Cross Strap
+  Known traps: Bonds of Ancestry's search trigger is combo-gated AND its fetch
+  is playable "this combat chain" only (expires on chain close); Cross Strap
   is an action (closes the chain); cycle cards keep cost across pitch colors.
 - **Banlist**: Bonds of Ancestry yellow (OUT057) / blue (OUT058) banned in CC
   since 2024-07-08. Become the Bottle (PEN037) is a JP promo, unverified —
@@ -40,7 +41,7 @@ computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
 
 ## Current state (keep updated)
 
-- Scenario record: **90 damage** (line in `src/scenario.js` solution field).
+- Scenario record: **89 damage** (line in `src/scenario.js` solution field).
   Searches are capped (~4M nodes/start), so records are floors, not proofs.
 - v0.2 done; next up: v0.3 (data-generated card pool, explicit deck zones,
   golden-line tests). See docs/ROADMAP.md.

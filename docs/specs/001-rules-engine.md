@@ -19,6 +19,8 @@ that a human can play and a search can optimize, with identical semantics.
   Retrace the Past (combo) and Become the Bottle rewrite their own name.
 - Bonds of Ancestry: cost −2, go again, and the graveyard-banish/deck-search
   trigger are ALL part of the combo grant (no Gustwave-before → none of it).
+- Bonds fetches are playable **this combat chain** only: closing the chain
+  (Harmony, Cross Strap) expires them. Harmony/Katsu/Lynx grants last the turn.
 - Flood of Force: reveal is combo-gated; +3/go again only if the revealed card
   has combo (it then goes to hand).
 - Fluster Fist combo: +1 per attack that has hit this chain = link − 1.
@@ -39,6 +41,6 @@ Defending opponent, explicit deck ordering, reaction windows (v0.3/v0.4).
 
 ## Acceptance
 
-- [x] Golden lines replay to 71 / 79 / 90 in both engines
+- [x] Golden lines replay to 71 / 79 / 89 in both engines
 - [x] Bonds played without combo offers no search trigger
 - [x] Cost-0 (or combo-reduced-to-0) plays require no payment confirmation

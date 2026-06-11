@@ -138,6 +138,7 @@ def key_of(s):
     return (s["R"], s["ap"], s["harmony"], s["last"], s["link"], s["mask"],
             s["faa"], s["kod"], s["low"], s["disc"], s["strap"], s["boots"],
             tuple(sorted(s["hand"])), s["ars"], tuple(sorted(s["ban"])),
+            tuple(sorted(s["banc"])),
             any(CARDS[c]["cost"] == 0 for c in s["pitchz"]),
             tuple(sorted(s["seen"])), tuple(sorted(s["bud"].items())))
 
@@ -145,7 +146,7 @@ def key_of(s):
 def ubound(s):
     """Limite otimista do dano restante: cada jogada futura como Fluster em elos
     crescentes (7 + elo) — generoso mas finito."""
-    k = len(s["hand"]) + len(s["ban"]) + (1 if s["ars"] else 0) + s["kod"] + 7
+    k = len(s["hand"]) + len(s["ban"]) + len(s["banc"]) + (1 if s["ars"] else 0) + s["kod"] + 7
     L = s["link"]
     return s["dmg"] + k * (L + 8) + k * (k + 1) // 2
 
@@ -154,7 +155,7 @@ def successors(s):
     succ = []
 
     def clone(**kw):
-        n = {**s, "hand": list(s["hand"]), "ban": list(s["ban"]),
+        n = {**s, "hand": list(s["hand"]), "ban": list(s["ban"]), "banc": list(s["banc"]),
              "pitchz": list(s["pitchz"]), "bud": dict(s["bud"]),
              "seen": set(s["seen"]), "log": list(s["log"])}
         n.update(kw)
@@ -169,6 +170,7 @@ def successors(s):
             n["last"] = None
             n["link"] = 0
             n["seen"] = set()
+            n["banc"] = []  # Bonds fetches expire (they were "this combat chain")
             if pick and n["bud"].get(pick, 0) >= 1:
                 n["bud"][pick] -= 1
                 n["ban"].append(pick)
@@ -198,6 +200,7 @@ def successors(s):
     if s["ars"]:
         zones.append((s["ars"], "ars"))
     zones += [(c, "ban") for c in set(s["ban"])]
+    zones += [(c, "banc") for c in set(s["banc"])]
 
     for code, zone in zones:
         if CARDS[code]["power"] is None:
@@ -211,18 +214,20 @@ def successors(s):
             base0["hand"].remove(code)
         elif zone == "ars":
             base0["ars"] = None
+        elif zone == "banc":
+            base0["banc"].remove(code)
         else:
             base0["ban"].remove(code)
         for du in disc_opts:
           cost = basecost - du
-          base = {**base0, "hand": list(base0["hand"]), "ban": list(base0["ban"]),
+          base = {**base0, "hand": list(base0["hand"]), "ban": list(base0["ban"]), "banc": list(base0["banc"]),
                   "pitchz": list(base0["pitchz"]), "bud": dict(base0["bud"]),
                   "seen": set(base0["seen"]), "log": list(base0["log"]),
                   "disc": 0 if du else s["disc"]}
           if du:
               base["log"].append(f"     [Cross Strap] -{du} em {code}")
           for pitched, newR in payments(base, cost):
-            n = {**base, "hand": list(base["hand"]), "ban": list(base["ban"]),
+            n = {**base, "hand": list(base["hand"]), "ban": list(base["ban"]), "banc": list(base["banc"]),
                  "pitchz": list(base["pitchz"]), "bud": dict(base["bud"]),
                  "seen": set(base["seen"]), "log": list(base["log"]),
                  "R": newR, "ap": s["ap"] - 1}
@@ -237,7 +242,7 @@ def successors(s):
                 for v in variants:
                     for t in FF_TUTOR:
                         if v["bud"].get(t, 0) >= 1:
-                            v2 = {**v, "hand": list(v["hand"]) + [t], "ban": list(v["ban"]),
+                            v2 = {**v, "hand": list(v["hand"]) + [t], "ban": list(v["ban"]), "banc": list(v["banc"]),
                                   "pitchz": list(v["pitchz"]), "bud": dict(v["bud"]),
                                   "seen": set(v["seen"]), "log": list(v["log"])}
                             v2["bud"][t] -= 1
@@ -254,7 +259,7 @@ def successors(s):
                     for gy, fe in TRIGGER_CHOICES:
                         need = 2 if fe == gy else 1
                         if v["bud"].get(gy, 0) >= 1 and v["bud"].get(fe, 0) >= need:
-                            v2 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]) + [fe],
+                            v2 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]), "banc": list(v["banc"]) + [fe],
                                   "pitchz": list(v["pitchz"]), "bud": dict(v["bud"]),
                                   "seen": set(v["seen"]), "log": list(v["log"])}
                             v2["bud"][gy] -= 1
@@ -270,7 +275,7 @@ def successors(s):
                                if CARDS[cc]["name"] in XTARGET_NAMES)
                     xval = min(v["R"] + extra, xres)
                     v = {**v, "hand": [c for c in v["hand"] if c == "H_b"],
-                         "ban": list(v["ban"]), "pitchz": list(v["pitchz"]),
+                         "ban": list(v["ban"]), "banc": list(v["banc"]), "pitchz": list(v["pitchz"]),
                          "bud": dict(v["bud"]), "seen": set(v["seen"]),
                          "log": list(v["log"]), "R": v["R"] + extra - xval}
                 p = CARDS[code]["power"] + (combo_power_bonus(code, v["link"]) if combo else 0)
@@ -282,7 +287,7 @@ def successors(s):
                     if v["low"] == 1:
                         p += 1  # Tiger Stripe Shuko
                     v = {**v, "low": v["low"] + 1}
-                v = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]),
+                v = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]), "banc": list(v["banc"]),
                      "pitchz": list(v["pitchz"]), "bud": dict(v["bud"]),
                      "seen": set(v["seen"]), "log": list(v["log"])}
                 v["dmg"] += p
@@ -297,7 +302,7 @@ def successors(s):
                     name_opts = sorted(v["seen"]) or [nm]
                 hits_all = []
                 for fname in name_opts:
-                    h0 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]),
+                    h0 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]), "banc": list(v["banc"]),
                           "pitchz": list(v["pitchz"]), "bud": dict(v["bud"]),
                           "seen": set(v["seen"]), "log": list(v["log"]), "last": fname}
                     h0["seen"].add(fname)
@@ -318,7 +323,7 @@ def successors(s):
                         for zc in zcs:
                             for pick in PICK_CHOICES:
                                 if h["bud"].get(pick, 0) >= 1:
-                                    h3 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [pick],
+                                    h3 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [pick], "banc": list(h["banc"]),
                                           "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
                                           "seen": set(h["seen"]), "log": list(h["log"])}
                                     h3["hand"].remove(zc)
@@ -334,7 +339,7 @@ def successors(s):
                     if HEADCFG == "mask" and not h["mask"] and h["link"] >= 3:
                         for d in DRAW_CANDIDATES:
                             if h["bud"].get(d, 0) >= 1:
-                                h2 = {**h, "hand": list(h["hand"]) + [d], "ban": list(h["ban"]),
+                                h2 = {**h, "hand": list(h["hand"]) + [d], "ban": list(h["ban"]), "banc": list(h["banc"]),
                                       "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
                                       "seen": set(h["seen"]), "log": list(h["log"]), "mask": True}
                                 h2["bud"][d] -= 1
@@ -343,7 +348,7 @@ def successors(s):
                     elif HEADCFG == "lynx" and not h["mask"]:
                         for d in LYNX_CHOICES:
                             if h["bud"].get(d, 0) >= 1:
-                                h2 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [d],
+                                h2 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [d], "banc": list(h["banc"]),
                                       "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
                                       "seen": set(h["seen"]), "log": list(h["log"]), "mask": True}
                                 h2["bud"][d] -= 1
@@ -357,7 +362,7 @@ def successors(s):
                         nx.append(h)
                         for d in DRAW_CANDIDATES:
                             if h["bud"].get(d, 0) >= 1:
-                                h2 = {**h, "hand": list(h["hand"]) + [d], "ban": list(h["ban"]),
+                                h2 = {**h, "hand": list(h["hand"]) + [d], "ban": list(h["ban"]), "banc": list(h["banc"]),
                                       "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
                                       "seen": set(h["seen"]), "log": list(h["log"])}
                                 h2["bud"][d] -= 1
@@ -371,7 +376,7 @@ def successors(s):
                         nL = h["bud"].get("Lord_b", 0)
                         if nL:
                             h2 = {**h, "hand": list(h["hand"]) + ["Lord_b"] * nL,
-                                  "ban": list(h["ban"]), "pitchz": list(h["pitchz"]),
+                                  "ban": list(h["ban"]), "banc": list(h["banc"]), "pitchz": list(h["pitchz"]),
                                   "bud": dict(h["bud"]), "seen": set(h["seen"]),
                                   "log": list(h["log"])}
                             h2["bud"]["Lord_b"] = 0
@@ -386,7 +391,7 @@ def successors(s):
 
     # Heartened Cross Strap: action (fecha a corrente), go again, próximo attack action -2
     if s.get("strap"):
-        n = clone(strap=0, disc=2, last=None, link=0, seen=set())
+        n = clone(strap=0, disc=2, last=None, link=0, seen=set(), banc=[])
         n["log"].append("  -- Cross Strap destruída: próximo attack action -2 (corrente fecha)")
         succ.append(n)
 
@@ -394,7 +399,7 @@ def successors(s):
     if s["kod"] > 0:
         base = clone()
         for pitched, newR in payments(base, 1):
-            n = {**base, "hand": list(base["hand"]), "ban": list(base["ban"]),
+            n = {**base, "hand": list(base["hand"]), "ban": list(base["ban"]), "banc": list(base["banc"]),
                  "pitchz": list(base["pitchz"]), "bud": dict(base["bud"]),
                  "seen": set(base["seen"]), "log": list(base["log"]),
                  "R": newR, "ap": s["ap"] - 1, "kod": s["kod"] - 1}
@@ -485,7 +490,7 @@ def run_start(head, chest, f, a, per_start, mode="dfs", width=4000):
         return None
     s = dict(R=1 if chest == "tunic" else 0, disc=0, strap=1 if chest == "strap" else 0,
              ap=1, dmg=0, harmony=0, last=None, link=0, mask=False, boots=False,
-             faa=False, kod=2, low=0, hand=hand, ars=a, ban=[], pitchz=[],
+             faa=False, kod=2, low=0, hand=hand, ars=a, ban=[], banc=[], pitchz=[],
              seen=set(), bud=bud,
              log=[f"Cabeça: {head} | Peito: {chest} | Mão: 3x H_b + {f} | Arsenal: {a}"])
     NODES[0] = 0

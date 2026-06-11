@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.1 — 2026-06-11
+
+- Rules fix: **Bonds of Ancestry fetches are chain-scoped** ("you may play it
+  this combat chain") — closing the chain (Harmony, Cross Strap) expires them.
+  Both engines patched (`banChain` zone in UI, `banc` in optimizer).
+- This invalidated the previous 90-damage line (it played a Bonds fetch after
+  a mid-turn Cross Strap activation). Corrected scenario record: **89 damage**
+  — and the optimal line now plays all three copies of Bonds of Ancestry.
+
 ## v0.2 — 2026-06-11
 
 - Real front-end: ES modules (`src/cards|engine|scenario|ui.js`), design tokens,

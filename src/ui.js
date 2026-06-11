@@ -25,7 +25,7 @@ function newState() {
     katsuUsed: false, firstHit: false,
     kod: SCENARIO.kodachis, low: 0,
     hand: [...SCENARIO.hand], ars: SCENARIO.arsenal || null,
-    ban: [], pitchz: [], chainNames: [], bud, log: [], over: false,
+    ban: [], banChain: [], pitchz: [], chainNames: [], bud, log: [], over: false,
   };
 }
 function snap() { HIST.push(JSON.parse(JSON.stringify(S))); if (HIST.length > 300) HIST.shift(); }
@@ -168,6 +168,11 @@ function applyPay(pay, cost) {
 
 function closeChain() {
   S.last = null; S.link = 0; S.chainNames = [];
+  if (S.banChain.length) {
+    log(`   chain closed: ${S.banChain.map(c => CARDS[c].name).join(", ")} ` +
+        `expire (Bonds fetches are playable "this combat chain" only)`);
+    S.banChain = [];
+  }
 }
 
 function playHarmony(idx) {
@@ -280,6 +285,7 @@ function playAttack(code, zone, idx) {
     snap();
     if (zone === "hand") S.hand.splice(idx, 1);
     else if (zone === "ars") S.ars = null;
+    else if (zone === "banc") S.banChain.splice(idx, 1);
     else S.ban.splice(idx, 1);
     applyPay(pay, cost);
     S.ap--; S.link++;
@@ -320,8 +326,8 @@ function playAttack(code, zone, idx) {
             const best = Object.keys(CARDS)
               .filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
               .sort((a, b) => CARDS[b].power - CARDS[a].power)[0];
-            S.bud[best]--; S.ban.push(best);
-            log(`   [Bonds] graveyard ${CARDS[o.code].name} → fetches copy (${best}) → playable this chain`);
+            S.bud[best]--; S.banChain.push(best);
+            log(`   [Bonds] graveyard ${CARDS[o.code].name} → fetches copy (${best}) → playable THIS CHAIN`);
           }
           next();
         }));
@@ -459,13 +465,12 @@ function render() {
     }
   }
 
-  const renderZone = (id, arr, zone) => {
-    const el = $(id); el.innerHTML = "";
+  const zoneCards = (el, arr, zone, chainBadge) => {
     arr.forEach((c, i) => {
       if (c === null) return;
       const combo = comboOk(c, S.last) && CARDS[c].combo;
       const playable = !S.over && S.ap >= 1 && CARDS[c].power !== null;
-      const d = cardEl(c, combo ? "⚡ COMBO active" : null);
+      const d = cardEl(c, combo ? "⚡ COMBO active" : (chainBadge ? "⏳ this chain" : null));
       if (combo) d.classList.add("comboOn");
       if (CARDS[c].power === null) {
         if (S.over || S.ap < 1) d.classList.add("unplayable");
@@ -474,11 +479,18 @@ function render() {
       else d.classList.add("unplayable");
       el.appendChild(d);
     });
+  };
+  const renderZone = (id, arr, zone) => {
+    const el = $(id); el.innerHTML = "";
+    zoneCards(el, arr, zone, false);
     if (!el.childNodes.length) el.innerHTML = '<span class="pill">— empty —</span>';
   };
   renderZone("hand", S.hand, "hand");
   renderZone("arsenal", S.ars ? [S.ars] : [], "ars");
-  renderZone("banish", S.ban, "ban");
+  const bEl = $("banish"); bEl.innerHTML = "";
+  zoneCards(bEl, S.ban, "ban", false);
+  zoneCards(bEl, S.banChain, "banc", true);
+  if (!bEl.childNodes.length) bEl.innerHTML = '<span class="pill">— empty —</span>';
 
   const pz = $("pitch"); pz.innerHTML = "";
   S.pitchz.forEach(c => pz.appendChild(cardEl(c)));
