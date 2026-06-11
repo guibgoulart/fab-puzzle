@@ -1,58 +1,67 @@
 # FaB Puzzle Lab
 
-Puzzles de **Flesh and Blood TCG** no estilo "puzzle de xadrez": você recebe um
-game state (mão, arsenal, equipamento, cemitério/deck preparados) e precisa
-encontrar a linha de **dano máximo** em um único turno.
+Chess-puzzle-style challenges for **Flesh and Blood TCG**: you get a configured
+game state (hand, arsenal, equipment, stacked deck/graveyard) and must find the
+**maximum-damage line** in a single turn.
 
-Primeiro cenário: **Katsu, the Wanderer** com mão perfeita contra um oponente
-que não bloqueia. Recorde do otimizador: **90 de dano** (vida inicial: 40).
+First scenario: **Katsu, the Wanderer** with a perfect hand against a passive
+opponent. Optimizer record: **90 damage** (starting life: 40).
 
-## Como jogar
+## Run it
 
-Abra `index.html` no navegador (não precisa de servidor). Clique nas cartas
-para jogá-las; modais aparecem para cada escolha (pitch/pagamento, reveals,
-gatilhos do Katsu/Bonds/Lynx/Mask, nomes do Retrace the Past, X do Lord of
-Wind). Botões: desfazer, reiniciar e editor de cenário (JSON).
+Static site, no build step. Because it uses ES modules, serve it over HTTP:
 
-Convenções do v1:
-
-- Todos os ataques acertam; o oponente não defende.
-- "Reveals perfeitos": você escolhe o que está no topo do deck — justificável
-  in-game porque **Rushing River** compra X e devolve X ao topo em qualquer ordem.
-- Máximo de 3 cópias por carta única (nome + cor de pitch), orçamento global
-  compartilhado entre mão/arsenal/deck/cemitério.
-- Become the Bottle (`permitirBtB`) vem desabilitada: a carta só existe como
-  impressão japonesa (JA_PEN037) e não consta no banco canônico
-  ([the-fab-cube/flesh-and-blood-cards](https://github.com/the-fab-cube/flesh-and-blood-cards)).
-
-## Otimizador (`katsu_sim.py`)
-
-Busca (DFS com poda/memoização + beam search) sobre o mesmo modelo de regras
-para descobrir o recorde de cada cenário:
-
-```
-python katsu_sim.py            # varredura rasa de mãos/arsenais/equipamentos
-python katsu_sim.py deep 89    # busca profunda nos melhores starts (seed = piso conhecido)
-python katsu_sim.py beam 4000  # beam search (largura 4000)
+```bash
+python -m http.server 8000   # then open http://localhost:8000
+# or: npx serve .
 ```
 
-O recorde de 90 usa: 3x Ancestral Harmony + Whelming amarelo (mão), Gustwave of
-the Second Wind (arsenal), Pouncing Lynx, Heartened Cross Strap, Tiger Stripe
-Shuko, Breeze Rider Boots. Linha: Harmony×3 banindo 2 Bonds + Whelming →
-GSW → Bonds → GSW → Retrace("Surging Strike") → Whelming → Bonds →
-Surging → Whelming → Retrace("Rushing River") → Flood×3 → Fluster Fist.
+Publishing: push to GitHub and enable **GitHub Pages** (root) — it works as-is.
 
-Nota de regra que invalida linhas ingênuas: o gatilho de busca do **Bonds of
-Ancestry é parte do combo** — só dispara se um *Gustwave* foi o último ataque.
+## How to play
 
-## Imagens
+Click cards to play them. Every decision is a modal: payment/pitch, deck
+reveals (you choose the top — justified in-game by Rushing River's stacking),
+Katsu / Bonds / Lynx / Mask triggers, Retrace the Past naming, Lord of Wind's X.
+Clickable equipment: **Heartened Cross Strap** (action: next attack action −2,
+closes the chain) and **Fyendal's Spring Tunic** (instant: +1 resource).
+Undo with `Ctrl+Z`. The scenario editor (⚙) configures loadout, hand, arsenal,
+banlist enforcement, and the record target.
 
-Artes servidas pelo CDN público do [Talishar](https://github.com/Talishar/Talishar)
-(`images.talishar.net`). Tempest Palm Gustwave (SUP246) e Become the Bottle
-ainda não têm imagem lá — caem no fallback de texto.
+Model conventions (v0.2): all attacks hit; opponent never defends; max 3
+copies per unique card (name + pitch) shared across all zones; CC banlist
+enforced by default (Bonds of Ancestry yellow/blue banned 2024-07-08);
+Become the Bottle is gated behind `allowUnverified` (JP promo, PEN037).
 
-## Roadmap
+## Optimizer (`katsu_sim.py`)
 
-- Oponente com mão/bloqueios configuráveis (defense reactions).
-- Editor visual de cenários + biblioteca de puzzles com recordes.
-- Mais heróis. Dados de cartas via the-fab-cube / @flesh-and-blood/cards.
+Search (DFS with pruning/memoization + beam mode) over the same rules model,
+used to compute each scenario's record:
+
+```bash
+python katsu_sim.py            # shallow sweep over hands/arsenals/equipment
+python katsu_sim.py deep 89    # deep search on the best starts (seed = known floor)
+python katsu_sim.py beam 4000  # beam search (width 4000)
+```
+
+Rule subtleties encoded (the ones that invalidate naive lines):
+
+- **Bonds of Ancestry's search trigger is part of its combo** — it only fires
+  if a *Gustwave* was the last attack this combat chain.
+- Heartened Cross Strap is an **action**: activating it closes the combat chain.
+- Flood of Force only gets +3/go again if the revealed card has combo.
+- Fluster Fist's bonus counts attacks that have already hit (link − 1).
+
+## Data & images
+
+- Card data (canonical): [the-fab-cube/flesh-and-blood-cards](https://github.com/the-fab-cube/flesh-and-blood-cards)
+- Images: official LSS CDN `https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/<ID>.webp`,
+  fallback [Talishar](https://github.com/Talishar/Talishar) CDN.
+
+## Docs
+
+- [Roadmap](docs/ROADMAP.md) — staged plan to a publishable product.
+- [Architecture](docs/ARCHITECTURE.md) — modules and data flow.
+- [Specs](docs/specs/) — one spec per feature (spec-driven, lightweight).
+- [CLAUDE.md](CLAUDE.md) — instructions for AI collaborators.
+- [CHANGELOG.md](CHANGELOG.md)

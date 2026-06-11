@@ -24,8 +24,7 @@ CARDS = {
     "D_r":    dict(cost=1, pitch=1, power=3, combo=True,  ga=True,  name="Descendent Gustwave"),
     "D_y":    dict(cost=1, pitch=2, power=2, combo=True,  ga=True,  name="Descendent Gustwave"),
     "B_r":    dict(cost=2, pitch=1, power=4, combo=True,  ga=False, name="Bonds of Ancestry"),
-    "B_y":    dict(cost=2, pitch=2, power=3, combo=True,  ga=False, name="Bonds of Ancestry"),
-    "B_b":    dict(cost=2, pitch=3, power=2, combo=True,  ga=False, name="Bonds of Ancestry"),
+    # Bonds of Ancestry yellow (OUT057) / blue (OUT058): BANNED in CC (2024-07-08)
     "Mug_y":  dict(cost=1, pitch=2, power=4, combo=True,  ga=False, name="Mugenshi: RELEASE"),
     "Lord_b": dict(cost=0, pitch=3, power=2, combo=True,  ga=False, name="Lord of Wind"),
     "Dish_b": dict(cost=0, pitch=3, power=2, combo=True,  ga=False, name="Dishonor"),
@@ -127,17 +126,17 @@ DRAW_CANDIDATES = ["S_r", "W_r", "W_y", "B_r", "FFist_r", "FFist_y", "RT_b",
 PICK_CHOICES = ["B_r", "W_r", "FF_y", "RT_b", "FFist_r", "GSW_r", "TPG_r", "Mug_y"]
 TRIGGER_CHOICES = [("D_y", "D_r"), ("W_y", "W_r"), ("FFist_y", "FFist_r"),
                    ("Dish_b", "Dish_b"), ("RT_b", "RT_b"), ("GSW_r", "GSW_r"),
-                   ("Mug_y", "Mug_y"), ("B_y", "B_r"), ("B_b", "B_r"), ("TPG_r", "TPG_r")]
+                   ("Mug_y", "Mug_y"), ("B_r", "B_r"), ("TPG_r", "TPG_r")]
 FF_TUTOR = ["FF_y", "B_r", "FFist_r", "FFist_y", "RT_b", "W_r", "Mug_y", "Dish_b",
             "Lord_b", "GSW_r", "TPG_r"]
-LYNX_CHOICES = ["RT_b", "FFist_b", "FF_y", "Dish_b", "Lord_b", "BT_y", "W_y", "B_b"]
+LYNX_CHOICES = ["RT_b", "FFist_b", "FF_y", "Dish_b", "Lord_b", "BT_y", "W_y"]
 if "wide" in sys.argv:
     DRAW_CANDIDATES += ["FFist_y", "GSW_r", "TPG_r", "Mug_y", "Lord_b", "BT_y", "W_y", "D_r", "T_r", "RR_r"]
 
 
 def key_of(s):
     return (s["R"], s["ap"], s["harmony"], s["last"], s["link"], s["mask"],
-            s["faa"], s["kod"], s["low"], s["disc"], s["boots"],
+            s["faa"], s["kod"], s["low"], s["disc"], s["strap"], s["boots"],
             tuple(sorted(s["hand"])), s["ars"], tuple(sorted(s["ban"])),
             any(CARDS[c]["cost"] == 0 for c in s["pitchz"]),
             tuple(sorted(s["seen"])), tuple(sorted(s["bud"].items())))
@@ -206,7 +205,7 @@ def successors(s):
         combo = combo_ok(code, s["last"]) and CARDS[code]["combo"]
         nm = CARDS[code]["name"]
         basecost = effective_cost(code, combo)
-        disc_opts = [0] + ([min(2, basecost)] if s["disc"] and basecost else [])
+        disc_opts = [min(2, basecost)] if s["disc"] else [0]  # desconto pendente é obrigatório
         base0 = clone()
         if zone == "hand":
             base0["hand"].remove(code)
@@ -385,6 +384,12 @@ def successors(s):
                         h["ap"] += 1
                     succ.append(h)
 
+    # Heartened Cross Strap: action (fecha a corrente), go again, próximo attack action -2
+    if s.get("strap"):
+        n = clone(strap=0, disc=2, last=None, link=0, seen=set())
+        n["log"].append("  -- Cross Strap destruída: próximo attack action -2 (corrente fecha)")
+        succ.append(n)
+
     # Kodachi
     if s["kod"] > 0:
         base = clone()
@@ -478,7 +483,7 @@ def run_start(head, chest, f, a, per_start, mode="dfs", width=4000):
     bud[a] -= 1
     if min(bud.values()) < 0:
         return None
-    s = dict(R=1 if chest == "tunic" else 0, disc=0 if chest == "tunic" else 2,
+    s = dict(R=1 if chest == "tunic" else 0, disc=0, strap=1 if chest == "strap" else 0,
              ap=1, dmg=0, harmony=0, last=None, link=0, mask=False, boots=False,
              faa=False, kod=2, low=0, hand=hand, ars=a, ban=[], pitchz=[],
              seen=set(), bud=bud,
@@ -498,7 +503,7 @@ def main():
     if "beam" in sys.argv:
         idx = sys.argv.index("beam")
         width = int(sys.argv[idx + 1]) if len(sys.argv) > idx + 1 and sys.argv[idx + 1].isdigit() else 4000
-        flex = ["W_y", "BtB_y", "W_r", "S_r", "FFist_r", "RT_b"]
+        flex = ["W_y", "W_r", "S_r", "FFist_r", "RT_b"]
         arsenals = ["GSW_r", "S_r", "T_r", "W_r"]
         for head in ("lynx", "mask"):
             for chest in ("tunic", "strap"):
@@ -511,8 +516,8 @@ def main():
         for head, chest, f, a in TOP_STARTS:
             run_start(head, chest, f, a, 4_000_000)
     else:
-        flex = ["S_r", "RT_b", "BtB_y", "FFist_r", "T_r", "Dish_b", "Lord_b", "W_r"]
-        arsenals = ["T_r", "S_r", "D_r", "RT_b", "BtB_y", "GSW_r", "FFist_r"]
+        flex = ["S_r", "RT_b", "FFist_r", "T_r", "Dish_b", "Lord_b", "W_r"]
+        arsenals = ["T_r", "S_r", "D_r", "RT_b", "GSW_r", "FFist_r"]
         total = 0
         for head in ("mask", "lynx"):
             for chest in ("strap", "tunic"):

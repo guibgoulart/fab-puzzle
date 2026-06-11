@@ -1,116 +1,46 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FaB Puzzle Lab — Katsu</title>
-<style>
-  :root {
-    --bg: #14161f; --panel: #1e2230; --panel2: #262b3d; --txt: #e8e9f0;
-    --dim: #9aa0b5; --accent: #e0a93c; --red: #c0392b; --yellow: #d4ac0d;
-    --blue: #2471a3; --green: #27ae60; --grey: #5d6378;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--txt);
-         font-family: "Segoe UI", system-ui, sans-serif; }
-  header { display: flex; align-items: baseline; gap: 16px; padding: 10px 18px;
-           background: var(--panel); border-bottom: 2px solid #000; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; color: var(--accent); }
-  header .sub { color: var(--dim); font-size: 12px; }
-  header .spacer { flex: 1; }
-  button { background: var(--panel2); color: var(--txt); border: 1px solid #444a63;
-           border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
-  button:hover:not(:disabled) { border-color: var(--accent); }
-  button:disabled { opacity: .35; cursor: default; }
-  .wrap { display: grid; grid-template-columns: 290px 1fr; gap: 12px; padding: 12px 18px; }
-  .col { display: flex; flex-direction: column; gap: 12px; }
-  .panel { background: var(--panel); border-radius: 10px; padding: 12px; }
-  .panel h2 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase;
-              letter-spacing: 1px; color: var(--dim); }
-  .stat { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; }
-  .stat b { color: var(--accent); }
-  #oppLife { font-size: 30px; font-weight: 700; color: var(--red); }
-  #dmg { font-size: 30px; font-weight: 700; color: var(--accent); }
-  .cards { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
-  .card { width: 116px; height: 162px; border-radius: 8px; background: var(--panel2);
-          border: 1px solid #3a4059; cursor: pointer; position: relative;
-          transition: transform .08s; font-size: 10px; user-select: none; overflow: hidden; }
-  .card:hover { transform: translateY(-3px); border-color: var(--accent); z-index: 2; }
-  .card.unplayable { opacity: .45; cursor: default; }
-  .card.unplayable:hover { transform: none; border-color: #3a4059; }
-  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .card .fb { position: absolute; inset: 0; padding: 6px; display: flex;
-              flex-direction: column; gap: 3px; }
-  .card .fb .top { display: flex; justify-content: space-between; font-weight: 700; font-size: 11px; }
-  .card .fb .name { font-weight: 600; line-height: 1.15; }
-  .card .fb .text { color: var(--dim); line-height: 1.2; overflow: hidden; flex: 1; }
-  .card .fb .pw { font-weight: 700; color: var(--accent); }
-  .card .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; z-index: 1; }
-  .p1 .stripe { background: var(--red); } .p2 .stripe { background: var(--yellow); }
-  .p3 .stripe { background: var(--blue); } .p0 .stripe { background: var(--grey); }
-  .card .badge { position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
-                 background: rgba(10,10,16,.85); color: var(--accent); font-size: 10px;
-                 text-align: center; padding: 2px 0; font-weight: 700; }
-  .card.comboOn { box-shadow: 0 0 12px 2px rgba(224,169,60,.65); border-color: var(--accent); }
-  .chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .chip { background: var(--panel2); border: 1px solid #3a4059; border-radius: 14px;
-          padding: 3px 10px; font-size: 12px; }
-  .chip.weapon { border-color: var(--grey); color: var(--dim); }
-  #log { font-family: Consolas, monospace; font-size: 11px; color: var(--dim);
-         max-height: 200px; overflow-y: auto; white-space: pre-wrap; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex;
-              align-items: center; justify-content: center; z-index: 50; }
-  .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
-           padding: 18px; max-width: 780px; max-height: 82vh; overflow-y: auto; }
-  .modal h3 { margin: 0 0 6px; color: var(--accent); font-size: 16px; }
-  .modal p { color: var(--dim); font-size: 13px; margin: 4px 0 12px; }
-  .modal .cards { margin-bottom: 12px; }
-  .modal .namebtn { margin: 4px; font-size: 14px; }
-  .equip { display: flex; gap: 6px; flex-wrap: wrap; }
-  .equip .eq { background: var(--panel2); border: 1px solid #3a4059; border-radius: 6px;
-               padding: 5px 9px; font-size: 11px; }
-  .eq.used { opacity: .4; text-decoration: line-through; }
-  .banner { padding: 10px 14px; border-radius: 8px; background: #27361f;
-            border: 1px solid var(--green); font-size: 14px; display: none; }
-  .pill { display: inline-block; background: var(--panel2); border-radius: 10px;
-          padding: 1px 8px; font-size: 11px; color: var(--dim); margin-left: 6px; }
-  textarea { width: 100%; height: 240px; background: #11131b; color: var(--txt);
-             border: 1px solid #3a4059; border-radius: 6px; font-family: Consolas, monospace;
-             font-size: 12px; }
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-  <h1>FaB Puzzle Lab — Katsu, the Wanderer</h1>
-  <span class="sub">ache a linha de dano máximo · oponente não bloqueia · você escolhe o topo do deck (Rushing River organiza)</span>
+  <h1>FaB Puzzle Lab</h1>
+  <span class="sub" id="scenarioName"></span>
+  <span class="sub">find the maximum-damage line · all attacks hit · you choose the top of your deck</span>
   <span class="spacer"></span>
-  <button id="btnUndo">↩ Desfazer</button>
-  <button id="btnReset">⟲ Reiniciar</button>
-  <button id="btnScenario">⚙ Cenário</button>
+  <button id="btnUndo" title="Ctrl+Z">↩ Undo</button>
+  <button id="btnReset">⟲ Restart</button>
+  <button id="btnScenario">⚙ Scenario</button>
 </header>
 
 <div class="wrap">
   <div class="col">
     <div class="panel">
-      <h2>Oponente (não bloqueia)</h2>
-      <div class="stat"><span>Vida</span><span id="oppLife"></span></div>
-      <div class="stat"><span>Dano causado</span><span id="dmg">0</span></div>
-      <div class="stat"><span>Recorde do cenário</span><b id="bestKnown"></b></div>
+      <h2>Opponent (never blocks)</h2>
+      <div class="stat"><span>Life</span><span id="oppLife" class="big"></span></div>
+      <div class="lifebar"><div id="lifebarFill"></div></div>
+      <div class="stat"><span>Damage dealt</span><span id="dmg" class="big">0</span></div>
+      <div class="stat"><span>Scenario record</span><b id="bestKnown"></b></div>
+      <div id="solution"></div>
     </div>
     <div class="panel">
-      <h2>Seu turno</h2>
+      <h2>Your turn</h2>
       <div class="stat"><span>Action points</span><b id="ap"></b></div>
-      <div class="stat"><span>Recursos</span><b id="res"></b></div>
-      <div class="stat"><span>Buff Harmony (+X combo)</span><b id="harm"></b></div>
-      <div class="stat"><span>Último ataque (nome)</span><b id="last"></b></div>
-      <div class="stat"><span>Elo da corrente</span><b id="link"></b></div>
+      <div class="stat"><span>Resources</span><b id="res"></b></div>
+      <div class="stat"><span>Harmony buff (+X combo)</span><b id="harm"></b></div>
+      <div class="stat"><span>Last attack (name)</span><b id="last"></b></div>
+      <div class="stat"><span>Chain link</span><b id="link"></b></div>
     </div>
     <div class="panel">
-      <h2>Equipamento / Armas</h2>
+      <h2>Equipment / Weapons</h2>
       <div class="equip" id="equip"></div>
     </div>
     <div class="panel">
-      <h2>Zona de pitch</h2>
+      <h2>Pitch zone</h2>
       <div class="cards" id="pitch"></div>
     </div>
     <div class="panel">
@@ -123,10 +53,10 @@
     <div class="banner" id="banner"></div>
     <div class="panel">
       <h2>Combat chain</h2>
-      <div class="chain" id="chain"><span class="sub">— corrente fechada —</span></div>
+      <div class="chain" id="chain"></div>
     </div>
     <div class="panel">
-      <h2>Banidas jogáveis <span class="pill">Harmony / Katsu / Bonds / Lynx</span></h2>
+      <h2>Banished, playable <span class="pill">Harmony / Katsu / Bonds / Lynx</span></h2>
       <div class="cards" id="banish"></div>
     </div>
     <div class="panel">
@@ -134,561 +64,16 @@
       <div class="cards" id="arsenal"></div>
     </div>
     <div class="panel">
-      <h2>Mão <span class="pill" id="handCount"></span></h2>
+      <h2>Hand <span class="pill" id="handCount"></span></h2>
       <div class="cards" id="hand"></div>
     </div>
   </div>
 </div>
 
 <div id="modalRoot"></div>
-
-<script>
-"use strict";
-/* ============================ CARTAS ============================ */
-const IMG = id => id ? `https://images.talishar.net/public/cardimages/english/${id}.webp` : null;
-const CARDS = {
-  S_r:   {name:"Surging Strike", cost:2, pitch:1, power:5, combo:false, ga:true, img:"WTR107",
-          text:"Go again."},
-  W_r:   {name:"Whelming Gustwave", cost:0, pitch:1, power:3, combo:true, ga:false, img:"WTR110",
-          text:"Combo (após Surging Strike): +1, go again, ao acertar compra 1."},
-  W_y:   {name:"Whelming Gustwave", cost:0, pitch:2, power:2, combo:true, ga:false, img:"WTR111",
-          text:"Combo (após Surging Strike): +1, go again, ao acertar compra 1."},
-  D_r:   {name:"Descendent Gustwave", cost:1, pitch:1, power:3, combo:true, ga:true, img:"OUT074",
-          text:"Go again. Combo (após Surging Strike): custa 1 a menos, +2."},
-  D_y:   {name:"Descendent Gustwave", cost:1, pitch:2, power:2, combo:true, ga:true, img:"OUT075",
-          text:"Go again. Combo (após Surging Strike): custa 1 a menos, +2."},
-  B_r:   {name:"Bonds of Ancestry", cost:2, pitch:1, power:4, combo:true, ga:false, img:"OUT056",
-          text:"Combo (após *Gustwave*): custa 2 a menos, go again; ao atacar bane carta com combo do cemitério → busca cópia do mesmo nome, jogável nesta corrente."},
-  B_y:   {name:"Bonds of Ancestry", cost:2, pitch:2, power:3, combo:true, ga:false, img:"OUT057",
-          text:"Combo (após *Gustwave*): custa 2 a menos, go again; gatilho de busca (igual à vermelha)."},
-  B_b:   {name:"Bonds of Ancestry", cost:2, pitch:3, power:2, combo:true, ga:false, img:"OUT058",
-          text:"Combo (após *Gustwave*): custa 2 a menos, go again; gatilho de busca (igual à vermelha)."},
-  Mug_y: {name:"Mugenshi: RELEASE", cost:1, pitch:2, power:4, combo:true, ga:false, img:"WTR083",
-          text:"Combo (após Whelming): +1, go again, ao acertar busca todos os Lord of Wind p/ mão."},
-  Lord_b:{name:"Lord of Wind", cost:0, pitch:3, power:2, combo:true, ga:false, img:"WTR081",
-          text:"Combo (após Mugenshi): pague X → embaralhe X cartas S/W/Mug do cemitério; +X."},
-  Dish_b:{name:"Dishonor", cost:0, pitch:3, power:2, combo:true, ga:false, img:"OUT051",
-          text:"Combo (após Bonds of Ancestry): +2."},
-  H_b:   {name:"Ancestral Harmony", cost:0, pitch:3, power:null, combo:false, ga:true, img:"HVY247",
-          text:"Ataques com combo ganham +1 neste turno. Bane o topo do deck; se tiver combo, jogável neste turno. Go again."},
-  T_r:   {name:"Torrent of Tempo", cost:1, pitch:1, power:5, combo:false, ga:true, img:"CRU069",
-          text:"Se acertar, ganha go again."},
-  RR_r:  {name:"Rushing River", cost:0, pitch:1, power:3, combo:true, ga:false, img:"CRU060",
-          text:"Combo (após Torrent): +1, go again, ao acertar compra X e devolve X ao topo em qualquer ordem (organiza o deck)."},
-  FF_y:  {name:"Flood of Force", cost:0, pitch:2, power:1, combo:true, ga:false, img:"CRU055",
-          text:"Combo (após Rushing River ou Flood): revela o topo; se tiver combo → mão, +3 e go again."},
-  BT_y:  {name:"Break Tide", cost:0, pitch:2, power:2, combo:true, ga:false, img:"EVR038",
-          text:"Combo (após Rushing River ou Flood): +3, dominate; ao acertar bane o topo, jogável até o fim do seu próximo turno."},
-  RT_b:  {name:"Retrace the Past", cost:0, pitch:3, power:2, combo:true, ga:false, img:"HNT249",
-          text:"Combo (após *Gustwave*): nomeie uma carta → ESTA ganha esse nome, +2 e go again."},
-  BtB_y: {name:"Become the Bottle", cost:0, pitch:2, power:2, combo:false, ga:true, img:null,
-          text:"⚠ promo japonesa não verificada em CC. Ao atacar, copia o NOME de uma carta na corrente. Go again."},
-  GSW_r: {name:"Gustwave of the Second Wind", cost:0, pitch:1, power:4, combo:true, ga:false, img:"ROS245",
-          text:"Combo (após Surging Strike): ganha go again. (É um *Gustwave*.)"},
-  TPG_r: {name:"Tempest Palm Gustwave", cost:0, pitch:2, power:3, combo:true, ga:false, img:null,
-          text:"Combo (após Surging Strike): +2. Se jogada no elo 3+ da corrente: go again. (É um *Gustwave*.)"},
-  FFist_r:{name:"Fluster Fist", cost:0, pitch:1, power:4, combo:true, ga:false, img:"WTR086",
-          text:"Combo (se Open the Center foi o último ataque): +1 por ataque que já acertou nesta corrente."},
-  FFist_y:{name:"Fluster Fist", cost:0, pitch:2, power:3, combo:true, ga:false, img:"WTR087",
-          text:"Combo (se Open the Center foi o último ataque): +1 por ataque que já acertou nesta corrente."},
-  FFist_b:{name:"Fluster Fist", cost:0, pitch:3, power:2, combo:true, ga:false, img:"WTR088",
-          text:"Combo (se Open the Center foi o último ataque): +1 por ataque que já acertou nesta corrente."},
-};
-const XTARGETS = ["Surging Strike", "Whelming Gustwave", "Mugenshi: RELEASE"];
-const NAME_CHOICES = ["Open the Center", "Surging Strike", "Rushing River",
-                      "Whelming Gustwave", "Mugenshi: RELEASE", "Torrent of Tempo"];
-
-function comboOk(code, last) {
-  if (!last) return false;
-  const n = CARDS[code].name;
-  if (["Whelming Gustwave","Descendent Gustwave","Gustwave of the Second Wind",
-       "Tempest Palm Gustwave"].includes(n)) return last === "Surging Strike";
-  if (n === "Bonds of Ancestry" || n === "Retrace the Past") return last.includes("Gustwave");
-  if (n === "Mugenshi: RELEASE") return last === "Whelming Gustwave";
-  if (n === "Lord of Wind") return last === "Mugenshi: RELEASE";
-  if (n === "Dishonor") return last === "Bonds of Ancestry";
-  if (n === "Rushing River") return last === "Torrent of Tempo";
-  if (n === "Flood of Force" || n === "Break Tide")
-    return last === "Rushing River" || last === "Flood of Force";
-  if (n === "Fluster Fist") return last === "Open the Center";
-  return false;
-}
-function comboBonus(code, link) {
-  const n = CARDS[code].name;
-  if (["Whelming Gustwave","Mugenshi: RELEASE","Rushing River"].includes(n)) return 1;
-  if (["Descendent Gustwave","Dishonor","Retrace the Past","Tempest Palm Gustwave"].includes(n)) return 2;
-  if (n === "Flood of Force" || n === "Break Tide") return 3;
-  if (n === "Fluster Fist") return link - 1;
-  return 0;
-}
-function effCost(code, combo) {
-  let c = CARDS[code].cost;
-  if (combo && CARDS[code].name === "Bonds of Ancestry") c -= 2;
-  if (combo && CARDS[code].name === "Descendent Gustwave") c -= 1;
-  return Math.max(0, c);
-}
-function hasGA(code, combo, boots, link) {
-  const n = CARDS[code].name;
-  if (CARDS[code].ga) return true;
-  if (boots && CARDS[code].combo) return true;
-  if (n === "Tempest Palm Gustwave" && link >= 3) return true;
-  return combo && ["Whelming Gustwave","Bonds of Ancestry","Mugenshi: RELEASE","Rushing River",
-                   "Flood of Force","Retrace the Past","Gustwave of the Second Wind"].includes(n);
-}
-
-/* ============================ CENÁRIO ============================ */
-let SCENARIO = {
-  nome: "Mão perfeita vs. oponente passivo (pool completo até The Hunted/Rosetta/Super Slam)",
-  vidaOponente: 40,
-  recorde: 90,              // melhor linha achada pelo otimizador katsu_sim.py (~44M estados)
-  mao: ["H_b","H_b","H_b","W_y"],
-  arsenal: "GSW_r",
-  cabeca: "lynx",           // "mask" (Mask of Momentum) | "lynx" (Pouncing Lynx)
-  peito: "strap",           // "tunic" (+1 recurso) | "strap" (Cross Strap: -2 num ataque)
-  bracos: "shuko",          // Tiger Stripe Shuko
-  pernas: "boots",          // "boots" (Breeze Rider Boots) | null
-  kodachis: 2,
-  copiasPorCarta: 3,
-  permitirBtB: false,       // Become the Bottle (promo JP não verificada)
-};
-
-/* ============================ ESTADO ============================ */
-let S = null;
-let HIST = [];
-
-function newState() {
-  const bud = {};
-  for (const c in CARDS) bud[c] = SCENARIO.copiasPorCarta;
-  if (!SCENARIO.permitirBtB) bud["BtB_y"] = 0;
-  for (const c of SCENARIO.mao) bud[c]--;
-  if (SCENARIO.arsenal) bud[SCENARIO.arsenal]--;
-  return {
-    R: SCENARIO.peito === "tunic" ? 1 : 0,
-    disc: SCENARIO.peito === "strap" ? 2 : 0,
-    ap: 1, dmg: 0, harmony: 0, last: null, link: 0,
-    headUsed: false, katsuUsed: false, firstHit: false,
-    boots: false, bootsGone: SCENARIO.pernas !== "boots",
-    kod: SCENARIO.kodachis, low: 0,
-    hand: [...SCENARIO.mao], ars: SCENARIO.arsenal,
-    ban: [], pitchz: [], chainNames: [], bud, log: [], over: false,
-  };
-}
-function snap() { HIST.push(JSON.parse(JSON.stringify(S))); if (HIST.length > 300) HIST.shift(); }
-function log(m) { S.log.push(m); }
-
-/* ============================ UI helpers ============================ */
-const modalRoot = document.getElementById("modalRoot");
-function cardEl(code, extra) {
-  const c = CARDS[code];
-  const d = document.createElement("div");
-  d.className = `card p${c.pitch ?? 0}`;
-  d.title = `${c.name} — custo ${c.cost}, pitch ${c.pitch}, poder ${c.power ?? "—"}\n${c.text}`;
-  let inner = `<div class="stripe"></div>
-    <div class="fb">
-      <div class="top"><span>⛁${c.cost}</span><span>↺${c.pitch ?? "-"}</span></div>
-      <div class="name">${c.name}</div>
-      <div class="text">${c.text}</div>
-      <div class="pw">${c.power === null ? "—" : "⚔ " + c.power}</div>
-    </div>`;
-  if (c.img) inner += `<img src="${IMG(c.img)}" loading="lazy" onerror="this.remove()">`;
-  if (extra) inner += `<div class="badge">${extra}</div>`;
-  d.innerHTML = inner;
-  return d;
-}
-function chooseCard(title, desc, opts, allowSkip, cb) {
-  const bg = document.createElement("div"); bg.className = "modal-bg";
-  const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<h3>${title}</h3><p>${desc}</p>`;
-  const cs = document.createElement("div"); cs.className = "cards";
-  for (const o of opts) {
-    const el = cardEl(o.code, o.label || null);
-    el.onclick = () => { bg.remove(); cb(o); };
-    cs.appendChild(el);
-  }
-  m.appendChild(cs);
-  if (allowSkip) {
-    const b = document.createElement("button"); b.textContent = "Pular / não usar";
-    b.onclick = () => { bg.remove(); cb(null); };
-    m.appendChild(b);
-  }
-  bg.appendChild(m); modalRoot.appendChild(bg);
-}
-function chooseName(title, desc, names, cb) {
-  const bg = document.createElement("div"); bg.className = "modal-bg";
-  const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<h3>${title}</h3><p>${desc}</p>`;
-  for (const n of names) {
-    const b = document.createElement("button"); b.className = "namebtn"; b.textContent = n;
-    b.onclick = () => { bg.remove(); cb(n); };
-    m.appendChild(b);
-  }
-  bg.appendChild(m); modalRoot.appendChild(bg);
-}
-function payModal(label, cost, isAttackAction, cb) {
-  if (cost === 0 && !(S.disc && isAttackAction)) return cb({ok:true, pitched:[], useDisc:false});
-  const bg = document.createElement("div"); bg.className = "modal-bg";
-  const m = document.createElement("div"); m.className = "modal";
-  let useDisc = false; const pitched = [];
-  const render = () => {
-    const eff = Math.max(0, cost - (useDisc ? 2 : 0));
-    const pv = pitched.reduce((a,i) => a + CARDS[S.hand[i]].pitch, 0);
-    m.innerHTML = `<h3>Pagar ${label}</h3>
-      <p>Custo: <b>${cost}</b>${useDisc ? " −2 (Cross Strap) = <b>" + eff + "</b>" : ""} ·
-         Recursos: <b>${S.R}</b> · Pitch selecionado: <b>${pv}</b>
-         ${S.R + pv >= eff ? " ✓ (excesso flutua)" : ""}</p>`;
-    if (S.disc && isAttackAction && cost > 0) {
-      const t = document.createElement("button");
-      t.textContent = (useDisc ? "✓ " : "") + "Usar Heartened Cross Strap (−2, uso único)";
-      t.onclick = () => { useDisc = !useDisc; render(); };
-      m.appendChild(t); m.appendChild(document.createElement("br"));
-    }
-    const cs = document.createElement("div"); cs.className = "cards";
-    S.hand.forEach((h, i) => {
-      const el = cardEl(h, pitched.includes(i) ? "↺ PITCH" : null);
-      if (pitched.includes(i)) el.style.outline = "2px solid var(--blue)";
-      el.onclick = () => {
-        const k = pitched.indexOf(i);
-        if (k >= 0) pitched.splice(k, 1); else pitched.push(i);
-        render();
-      };
-      cs.appendChild(el);
-    });
-    m.appendChild(cs);
-    const ok = document.createElement("button"); ok.textContent = "Confirmar pagamento";
-    ok.disabled = S.R + pv < eff;
-    ok.onclick = () => { bg.remove(); cb({ok:true, pitched:[...pitched], useDisc}); };
-    const ca = document.createElement("button"); ca.textContent = "Cancelar";
-    ca.style.marginLeft = "8px";
-    ca.onclick = () => { bg.remove(); cb({ok:false}); };
-    m.appendChild(ok); m.appendChild(ca);
-  };
-  render(); bg.appendChild(m); modalRoot.appendChild(bg);
-}
-function budgetOpts(filter) {
-  return Object.keys(CARDS).filter(c => S.bud[c] > 0 && filter(c)).map(c => ({code: c}));
-}
-
-/* ============================ JOGADAS ============================ */
-function endCheck() {
-  if (S.ap <= 0 && !S.over) {
-    S.over = true;
-    log(`— FIM DO TURNO — dano total: ${S.dmg}`);
-  }
-}
-function applyPay(pay, cost) {
-  const eff = Math.max(0, cost - (pay.useDisc ? 2 : 0));
-  if (pay.useDisc) { S.disc = 0; log(`   [Cross Strap] destruída: −2 no custo`); }
-  const codes = pay.pitched.map(i => S.hand[i]);
-  pay.pitched.sort((a,b) => b-a).forEach(i => S.hand.splice(i, 1));
-  for (const c of codes) { S.R += CARDS[c].pitch; S.pitchz.push(c); log(`   pitch: ${CARDS[c].name} (+${CARDS[c].pitch})`); }
-  S.R -= eff;
-}
-
-function playHarmony(idx) {
-  snap();
-  S.hand.splice(idx, 1);
-  S.harmony++; S.last = null; S.link = 0; S.chainNames = [];
-  log(`Ancestral Harmony #${S.harmony}: ataques com combo +1 no turno (corrente fecha)`);
-  chooseCard("Harmony: banir o topo do deck",
-    "Você escolhe o que está empilhado. Se tiver combo, fica jogável neste turno (zona de banidas).",
-    budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null), true,
-    (o) => {
-      if (o) { S.bud[o.code]--; S.ban.push(o.code); log(`   topo banido: ${CARDS[o.code].name} → jogável`); }
-      else log("   topo banido: carta sem combo (nada acontece)");
-      render();
-    });
-  render();
-}
-
-function hitTriggers(code, combo, done) {
-  const steps = [];
-  // Breeze Rider Boots: 1º hit de attack action ninja
-  if (!S.bootsGone && !S.boots) {
-    S.boots = true;
-    log("   [Breeze Rider Boots] destruída: attack actions com combo ganham go again neste turno");
-  }
-  // Katsu: 1º hit de attack action do turno
-  if (!S.firstHit) {
-    S.firstHit = true;
-    const zeros = S.hand.filter(c => CARDS[c].cost === 0);
-    if (zeros.length && !S.katsuUsed)
-      steps.push(next => chooseCard("Gatilho do Katsu (1º hit do turno)",
-        "Descarte uma carta de custo 0 → bane do deck uma carta com combo, jogável neste turno.",
-        [...new Set(zeros)].map(c => ({code: c, label: "descartar"})), true,
-        (o) => {
-          if (o) {
-            S.hand.splice(S.hand.indexOf(o.code), 1); S.katsuUsed = true;
-            log(`   [Katsu] descarta ${CARDS[o.code].name}`);
-            chooseCard("Katsu: buscar carta com combo", "Banida do deck, jogável neste turno.",
-              budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null), false,
-              (p) => { S.bud[p.code]--; S.ban.push(p.code); log(`   [Katsu] bane ${CARDS[p.code].name} → jogável`); next(); });
-          } else next();
-        }));
-  }
-  // Cabeça
-  if (!S.headUsed) {
-    if (SCENARIO.cabeca === "mask" && S.link >= 3)
-      steps.push(next => chooseCard("Mask of Momentum (3º+ elo seguido a acertar)",
-        "Compra 1 — você escolhe o topo (deck arranjado).",
-        budgetOpts(() => true), true,
-        (o) => { if (o) { S.headUsed = true; S.bud[o.code]--; S.hand.push(o.code); log(`   [Mask] compra ${CARDS[o.code].name}`); } next(); }));
-    if (SCENARIO.cabeca === "lynx")
-      steps.push(next => chooseCard("Mask of the Pouncing Lynx",
-        "Destrua para buscar um attack action com poder base ≤2, jogável neste turno.",
-        budgetOpts(c => CARDS[c].power !== null && CARDS[c].power <= 2), true,
-        (o) => { if (o) { S.headUsed = true; S.bud[o.code]--; S.ban.push(o.code); log(`   [Lynx] busca ${CARDS[o.code].name} → jogável`); } next(); }));
-  }
-  // Whelming combo: compra
-  if (CARDS[code].name === "Whelming Gustwave" && combo)
-    steps.push(next => chooseCard("Whelming Gustwave: compra 1",
-      "Você escolhe o topo (melhor caso / deck arranjado).",
-      budgetOpts(() => true), true,
-      (o) => { if (o) { S.bud[o.code]--; S.hand.push(o.code); log(`   [Whelming] compra ${CARDS[o.code].name}`); } next(); }));
-  // Mugenshi combo: busca todos os Lords
-  if (CARDS[code].name === "Mugenshi: RELEASE" && combo)
-    steps.push(next => {
-      const n = S.bud["Lord_b"];
-      if (n > 0) { S.bud["Lord_b"] = 0; for (let i = 0; i < n; i++) S.hand.push("Lord_b");
-        log(`   [Mugenshi] busca ${n}x Lord of Wind → mão`); }
-      next();
-    });
-  // Break Tide combo: bane topo (jogável neste turno, se houver AP)
-  if (CARDS[code].name === "Break Tide" && combo)
-    steps.push(next => chooseCard("Break Tide: banir o topo",
-      "Jogável até o fim do seu PRÓXIMO turno (neste turno, se sobrar action point).",
-      budgetOpts(c => CARDS[c].power !== null), true,
-      (o) => { if (o) { S.bud[o.code]--; S.ban.push(o.code); log(`   [Break Tide] bane ${CARDS[o.code].name} → jogável`); } next(); }));
-  const run = i => i >= steps.length ? done() : steps[i](() => { render(); run(i + 1); });
-  run(0);
-}
-
-function playAttack(code, zone, idx) {
-  if (S.over || S.ap < 1) return;
-  const combo = comboOk(code, S.last) && CARDS[code].combo;
-  const nm = CARDS[code].name;
-  const cost = effCost(code, combo);
-  payModal(nm, cost, true, (pay) => {
-    if (!pay.ok) return;
-    snap();
-    if (zone === "hand") S.hand.splice(idx, 1);
-    else if (zone === "ars") S.ars = null;
-    else S.ban.splice(idx, 1);
-    applyPay(pay, cost);
-    S.ap--; S.link++;
-    const finish = (bonusX, finalName) => {
-      let p = CARDS[code].power + (combo ? comboBonus(code, S.link) : 0);
-      if (nm === "Lord of Wind") p = CARDS[code].power + (bonusX || 0);
-      if (CARDS[code].combo) p += S.harmony;
-      if (CARDS[code].power <= 2) { if (S.low === 1) { p += 1; log("   [Tiger Stripe Shuko] +1 (2º ataque de poder base ≤2)"); } S.low++; }
-      S.dmg += p;
-      S.last = finalName || nm;
-      S.chainNames.push(S.last);
-      log(`▶ ${nm}${combo ? " (COMBO)" : ""}${finalName && finalName !== nm ? ` → vira "${finalName}"` : ""}${nm === "Lord of Wind" && bonusX ? " X=" + bonusX : ""}: ${p} de dano — total ${S.dmg}`);
-      hitTriggers(code, combo, () => {
-        if (hasGA(code, combo, S.boots, S.link)) S.ap++;
-        endCheck(); render();
-      });
-    };
-    const preSteps = [];
-    // Bonds: gatilho de busca — SÓ com combo ativo
-    if (nm === "Bonds of Ancestry" && combo)
-      preSteps.push((next) => chooseCard("Gatilho do Bonds of Ancestry (combo)",
-        "Bane do cemitério uma carta com combo → busca cópia do MESMO NOME no deck, jogável nesta corrente. (Consome 2 cópias do orçamento.)",
-        budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null).filter(o => {
-          const sameName = Object.keys(CARDS).filter(k => CARDS[k].name === CARDS[o.code].name)
-            .reduce((a,k) => a + S.bud[k], 0);
-          return sameName >= 2;
-        }).map(o => ({code: o.code, label: "fardo + busca"})), true,
-        (o) => {
-          if (o) {
-            S.bud[o.code]--;
-            const best = Object.keys(CARDS).filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
-              .sort((a,b) => CARDS[b].power - CARDS[a].power)[0];
-            S.bud[best]--; S.ban.push(best);
-            log(`   [Bonds] fardo ${CARDS[o.code].name} → busca cópia (${best}) → jogável nesta corrente`);
-          }
-          next();
-        }));
-    // Flood: revela topo (combo)
-    if (nm === "Flood of Force" && combo)
-      preSteps.push((next) => chooseCard("Flood of Force: revelar o topo",
-        "Você escolhe o topo. Se tiver combo: vai para sua MÃO (+3 e go again já contabilizados).",
-        budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null), false,
-        (o) => { S.bud[o.code]--; S.hand.push(o.code); log(`   [Flood] revela ${CARDS[o.code].name} → mão`); next(); }));
-    // Retrace: nomeia (combo)
-    if (nm === "Retrace the Past" && combo)
-      preSteps.push((next) => chooseName("Retrace the Past: nomeie uma carta",
-        "Esta carta GANHA o nome escolhido (vale para os combos seguintes).",
-        NAME_CHOICES, (n) => { log(`   [Retrace] nomeia "${n}"`); next(undefined, n); }));
-    // Become the Bottle: copia nome da corrente
-    if (nm === "Become the Bottle")
-      preSteps.push((next) => {
-        const names = [...new Set(S.chainNames)];
-        if (!names.length) return next();
-        chooseName("Become the Bottle: copiar nome", "Escolha uma carta na corrente.",
-          names, (n) => { log(`   [Become the Bottle] copia "${n}"`); next(undefined, n); });
-      });
-    // Lord of Wind: paga X (combo)
-    if (nm === "Lord of Wind" && combo)
-      preSteps.push((next) => {
-        const xt = Object.keys(CARDS).filter(k => XTARGETS.includes(CARDS[k].name))
-          .reduce((a,k) => a + S.bud[k], 0);
-        const maxPitch = S.hand.reduce((a,c) => a + CARDS[c].pitch, 0);
-        const maxX = Math.min(S.R + maxPitch, xt);
-        const bg = document.createElement("div"); bg.className = "modal-bg";
-        const m = document.createElement("div"); m.className = "modal";
-        m.innerHTML = `<h3>Lord of Wind: pagar X</h3>
-          <p>X ≤ alvos S/W/Mug no cemitério (${xt}) e ≤ recursos+pitch (${S.R}+${maxPitch}).
-          Cartas da mão são pitchadas automaticamente se precisar.</p>`;
-        const inp = document.createElement("input");
-        inp.type = "number"; inp.min = 0; inp.max = maxX; inp.value = maxX;
-        inp.style.cssText = "font-size:18px;width:90px;background:#11131b;color:#fff;border:1px solid #555;";
-        m.appendChild(inp);
-        const ok = document.createElement("button"); ok.textContent = "Pagar X"; ok.style.marginLeft = "10px";
-        ok.onclick = () => {
-          let x = Math.max(0, Math.min(maxX, parseInt(inp.value || "0", 10)));
-          while (S.R < x && S.hand.length) {
-            const c = S.hand.pop(); S.R += CARDS[c].pitch; S.pitchz.push(c);
-            log(`   pitch p/ X: ${CARDS[c].name} (+${CARDS[c].pitch})`);
-          }
-          x = Math.min(x, S.R); S.R -= x;
-          log(`   [Lord] X=${x}: embaralha ${x} cartas S/W/Mug do cemitério`);
-          bg.remove(); next(x);
-        };
-        m.appendChild(ok); bg.appendChild(m); modalRoot.appendChild(bg);
-      });
-    let X, FN;
-    const run = (i, x, fn) => {
-      X = x !== undefined ? x : X; FN = fn !== undefined ? fn : FN;
-      if (i >= preSteps.length) return finish(X, FN);
-      preSteps[i]((xx, ff) => { render(); run(i + 1, xx, ff); });
-    };
-    run(0); render();
-  });
-}
-
-function playKodachi() {
-  if (S.over || S.ap < 1 || S.kod < 1) return;
-  payModal("Harmonized Kodachi", 1, false, (pay) => {
-    if (!pay.ok) return;
-    snap();
-    applyPay(pay, 1);
-    S.ap--; S.kod--; S.link++;
-    S.dmg += 1; S.last = "Kodachi"; S.chainNames.push("Kodachi");
-    const ga = S.pitchz.some(c => CARDS[c].cost === 0);
-    log(`▶ Harmonized Kodachi: 1 de dano — total ${S.dmg}${ga ? " (go again: custo 0 no pitch)" : " (SEM go again!)"}`);
-    if (ga) S.ap++;
-    endCheck(); render();
-  });
-}
-
-/* ============================ RENDER ============================ */
-const $ = id => document.getElementById(id);
-function render() {
-  $("oppLife").textContent = Math.max(0, SCENARIO.vidaOponente - S.dmg) + " / " + SCENARIO.vidaOponente;
-  $("dmg").textContent = S.dmg;
-  $("bestKnown").textContent = SCENARIO.recorde ? SCENARIO.recorde + " de dano" : "—";
-  $("ap").textContent = S.ap;
-  $("res").textContent = S.R;
-  $("harm").textContent = "+" + S.harmony;
-  $("last").textContent = S.last || "—";
-  $("link").textContent = S.link;
-  $("handCount").textContent = S.hand.length + " cartas";
-
-  const banner = $("banner");
-  if (S.over) {
-    banner.style.display = "block";
-    const rec = SCENARIO.recorde;
-    banner.innerHTML = `🏁 <b>Fim do turno!</b> Dano total: <b>${S.dmg}</b>` +
-      (rec ? (S.dmg >= rec ? " — 🏆 você igualou/superou o recorde!" :
-              ` — recorde do cenário: ${rec}. Tente outra linha!`) : "");
-  } else banner.style.display = "none";
-
-  const eq = $("equip"); eq.innerHTML = "";
-  const eqs = [
-    [SCENARIO.cabeca === "mask" ? "Mask of Momentum" : "Mask of the Pouncing Lynx", S.headUsed],
-    [SCENARIO.peito === "tunic" ? "Fyendal's Spring Tunic (+1)" : "Heartened Cross Strap (−2)",
-      SCENARIO.peito === "strap" && !S.disc],
-    ["Tiger Stripe Shuko", false],
-    [SCENARIO.pernas === "boots" ? "Breeze Rider Boots (go again p/ combo)" : "—", S.boots],
-    [`Harmonized Kodachi ×${S.kod}`, S.kod === 0],
-  ];
-  for (const [n, used] of eqs) {
-    const d = document.createElement("div");
-    d.className = "eq" + (used ? " used" : ""); d.textContent = n;
-    eq.appendChild(d);
-  }
-  const kbtn = document.createElement("button");
-  kbtn.textContent = "⚔ Kodachi (1 recurso)";
-  kbtn.disabled = S.over || S.kod < 1 || S.ap < 1;
-  kbtn.onclick = playKodachi;
-  eq.appendChild(kbtn);
-
-  const ch = $("chain"); ch.innerHTML = "";
-  if (S.link === 0) ch.innerHTML = '<span class="sub">— corrente fechada —</span>';
-  for (const l of S.log) {
-    if (l.startsWith("▶")) {
-      const d = document.createElement("div");
-      d.className = "chip" + (l.includes("Kodachi") ? " weapon" : "");
-      d.innerHTML = l.replace("▶ ", "").replace(/ — total \d+/, "");
-      ch.appendChild(d);
-    }
-  }
-
-  const renderZone = (id, arr, zone) => {
-    const el = $(id); el.innerHTML = "";
-    arr.forEach((c, i) => {
-      if (c === null) return;
-      const combo = comboOk(c, S.last) && CARDS[c].combo;
-      const playable = !S.over && S.ap >= 1 && CARDS[c].power !== null;
-      const d = cardEl(c, combo ? "⚡ COMBO ativo" : null);
-      if (combo) d.classList.add("comboOn");
-      if (CARDS[c].power === null) {
-        if (S.over || S.ap < 1) d.classList.add("unplayable");
-        else d.onclick = () => playHarmony(i);
-      } else if (playable) d.onclick = () => playAttack(c, zone, i);
-      else d.classList.add("unplayable");
-      el.appendChild(d);
-    });
-    if (!el.childNodes.length) el.innerHTML = '<span class="sub">— vazio —</span>';
-  };
-  renderZone("hand", S.hand, "hand");
-  renderZone("arsenal", S.ars ? [S.ars] : [], "ars");
-  renderZone("banish", S.ban, "ban");
-
-  const pz = $("pitch"); pz.innerHTML = "";
-  S.pitchz.forEach(c => pz.appendChild(cardEl(c)));
-  if (!S.pitchz.length) pz.innerHTML = '<span class="sub">— vazia —</span>';
-
-  $("log").textContent = S.log.join("\n");
-  $("log").scrollTop = 1e9;
-}
-
-/* ============================ CONTROLES ============================ */
-$("btnReset").onclick = () => { HIST = []; S = newState(); render(); };
-$("btnUndo").onclick = () => { if (HIST.length) { S = HIST.pop(); render(); } };
-$("btnScenario").onclick = () => {
-  const bg = document.createElement("div"); bg.className = "modal-bg";
-  const m = document.createElement("div"); m.className = "modal";
-  m.innerHTML = `<h3>Cenário (JSON)</h3>
-    <p>mao/arsenal/equipamento (cabeca: "mask"|"lynx"; peito: "tunic"|"strap"; pernas: "boots"|null),
-       vidaOponente, recorde, permitirBtB. Códigos: ${Object.keys(CARDS).join(", ")}</p>`;
-  const ta = document.createElement("textarea");
-  ta.value = JSON.stringify(SCENARIO, null, 2);
-  m.appendChild(ta);
-  const ok = document.createElement("button"); ok.textContent = "Aplicar e reiniciar";
-  ok.onclick = () => {
-    try { SCENARIO = JSON.parse(ta.value); bg.remove(); HIST = []; S = newState(); render(); }
-    catch (e) { alert("JSON inválido: " + e.message); }
-  };
-  const ca = document.createElement("button"); ca.textContent = "Cancelar"; ca.style.marginLeft = "8px";
-  ca.onclick = () => bg.remove();
-  m.appendChild(document.createElement("br"));
-  m.appendChild(ok); m.appendChild(ca);
-  bg.appendChild(m); modalRoot.appendChild(bg);
-};
-
-S = newState(); render();
+<script type="module">
+  import { boot } from "./src/ui.js";
+  boot();
 </script>
 </body>
 </html>
