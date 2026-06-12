@@ -14,8 +14,9 @@
 - **Combat chain**: much taller band, bigger card chips, and the
   **kodachi links now show card art** (fixed missing image reference).
 - **Equipment layout**: head/chest/legs stacked left, arms centered in a
-  right column; **hero, kodachis and equipment share one card size**
-  (`--matcard-w`).
+  right column; **every card everywhere shares one size** (`--matcard-w`):
+  hero, kodachis, equipment, hand, arsenal, banished, combat-chain links,
+  graveyard/pitch/deck piles and modal galleries.
 - **Solution spoiler** moved out of the HUD strip into an eye-button modal.
 - **Scenario text is scenario-driven** (name in header, description as
   tooltip, per-scenario `hint` next to the hand) and the editor can now

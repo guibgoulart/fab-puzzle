@@ -31,8 +31,10 @@ optimizer's par. Ninja theme stays the default.
    `e.img || CARDS[e.code].img`).
 4. **Equipment paper-doll**: head/chest/legs stacked in the left column,
    arms alone in the right column's middle row.
-5. **Uniform card size**: `--matcard-w` token — hero, kodachis and all
-   equipment slots are the same width.
+5. **Uniform card size**: `--matcard-w` token — every card in every zone is
+   the same width (hero, kodachis, equipment, hand, arsenal, banished,
+   chain links, pile faces/backs, modal galleries), all at the real
+   450/628 card aspect. Responsive breakpoints only override the token.
 6. **Solution modal**: the topstrip `<details>` spoiler became an eye button
    in the header opening a modal ("Optimizer's N-damage line").
 7. **Scenario-driven text + local scenarios**: header subtitle = scenario
