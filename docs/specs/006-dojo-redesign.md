@@ -1,4 +1,4 @@
-# 006 — The Dojo: rebrand + game-feel UI batch
+# 006 — The Floating Dojo: rebrand + game-feel UI batch
 
 **Status:** implemented (2026-06-12)
 **Snapshot:** the pre-redesign UI is tagged `ui-snapshot-v0.2` — restore with
@@ -7,7 +7,7 @@
 ## Goal
 
 Make the app read like a game, not a website, and fix a batch of UX issues
-from the owner's wishlist. The product is now called **The Dojo** (repo name
+from the owner's wishlist. The product is now called **The Floating Dojo** (repo name
 unchanged): training grounds where you drill damage lines against the
 optimizer's par. Ninja theme stays the default.
 
@@ -44,6 +44,14 @@ optimizer's par. Ninja theme stays the default.
    map; `?scenario=local:<name>` loads a saved one.
 8. **Game-feel pass**: slim header with icon-only buttons (tooltips keep the
    labels), HUD stats as beveled plaques, wordmark with a torii-gate glyph.
+9. **v0.3.2 follow-ups** (owner feedback): final name **The Floating Dojo**;
+   header collapsed to undo/redo/restart + a **hamburger menu** with labeled
+   items (Solution = lightbulb, real cog for the editor); **peek-at-board**
+   on choice modals (`addPeek` in ui.js — transparent backdrop keeps the
+   board click-proof); **Breeze Rider Boots destroy is a per-hit player
+   choice** (optimizer still auto-destroys on first hit — never worse);
+   floating energy (swirl + count) lives **on the pitch pile card**, not in
+   the HUD strip.
 
 ## Out of scope (roadmap)
 

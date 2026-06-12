@@ -3,27 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Dojo — Flesh and Blood damage-line puzzles</title>
+<title>The Floating Dojo — Flesh and Blood damage-line puzzles</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-theme="ninja">
 <header>
-  <h1><span data-icon="torii"></span>The Dojo</h1>
+  <h1><span data-icon="torii"></span>The Floating Dojo</h1>
   <span class="sub" id="scenarioName"></span>
   <span class="spacer"></span>
-  <button id="btnSolution" class="iconbtn" title="Solution — the optimizer's line (spoiler!)"><span data-icon="eye"></span></button>
   <button id="btnUndo" class="iconbtn" title="Undo (Ctrl+Z)"><span data-icon="undo"></span></button>
   <button id="btnRedo" class="iconbtn" title="Redo (Ctrl+Y)"><span data-icon="redo"></span></button>
   <button id="btnReset" class="iconbtn" title="Restart (R)"><span data-icon="restart"></span></button>
-  <button id="btnScenario" class="iconbtn" title="Scenario editor (S)"><span data-icon="gear"></span></button>
-  <button id="btnLog" class="iconbtn" title="Action log (L)"><span data-icon="scroll"></span></button>
-  <button id="btnTheme" class="iconbtn" title="Switch theme"><span data-icon="theme"></span></button>
-  <button id="btnHelp" class="iconbtn" title="How to play (?)"><span data-icon="help"></span></button>
+  <span class="menuwrap">
+    <button id="btnMenu" class="iconbtn" title="Menu"><span data-icon="menu"></span></button>
+    <nav class="menudrop" id="menuDrop">
+      <button id="btnSolution"><span data-icon="bulb"></span>Solution <small>spoiler!</small></button>
+      <button id="btnScenario"><span data-icon="gear"></span>Scenario editor <small>S</small></button>
+      <button id="btnLog"><span data-icon="scroll"></span>Action log <small>L</small></button>
+      <button id="btnTheme"><span data-icon="theme"></span>Switch theme</button>
+      <button id="btnHelp"><span data-icon="help"></span>How to play <small>?</small></button>
+    </nav>
+  </span>
 </header>
 
 <div class="topstrip">
   <span class="hudstat" title="Action points"><span data-icon="bolt"></span>AP <b id="ap"></b></span>
-  <span class="hudstat" title="Floating resources — pitched but not yet spent"><span data-icon="res" class="resic"></span><b id="res"></b></span>
   <span class="hudstat" title="Ancestral Harmony — bonus to combo attacks"><span data-icon="lotus"></span>Harmony <b id="harm"></b></span>
   <span class="hudstat" title="Current combat chain link"><span data-icon="chain"></span>Link <b id="link"></b></span>
   <span class="hudstat wide" title="Last attack's name — combos key off it"><span data-icon="sword"></span>Last <b id="last"></b></span>
@@ -68,6 +72,7 @@
         <div class="matzone pilezone clickable" id="pitchPile" title="Pitch — click to browse">
           <div class="zonename">Pitch <span class="zcount" id="pitchCount">0</span></div>
           <div class="pileface" id="pitchFace"><div class="cardback empty"></div></div>
+          <div class="resfloat" title="Floating energy — pitched but not yet spent"><span data-icon="res"></span><b id="res">0</b></div>
         </div>
         <div class="matzone pilezone" id="deckPile" title="Deck — budget model: you choose the top">
           <div class="zonename">Deck</div>

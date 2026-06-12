@@ -25,7 +25,9 @@ const ICONS = {
   undo: stroke(`<path d="M7 4 3 8l4 4"/><path d="M3 8h11a6 6 0 0 1 0 12h-5"/>`),
   redo: stroke(`<path d="M17 4l4 4-4 4"/><path d="M21 8H10a6 6 0 0 0 0 12h5"/>`),
   restart: stroke(`<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v4.3h-4.3"/>`),
-  gear: stroke(`<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>`),
+  gear: stroke(`<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle cx="12" cy="12" r="3"/>`),
+  menu: stroke(`<path d="M4 6.5h16M4 12h16M4 17.5h16"/>`),
+  bulb: stroke(`<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.2c.65.6 1 1.4 1 2.3V16h6v-.5c0-.9.35-1.7 1-2.3A6 6 0 0 0 12 3z"/>`),
   scroll: stroke(`<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>`),
   theme: stroke(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>`),
   help: stroke(`<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.34-1 .9-1 1.9"/><circle cx="12" cy="16.8" r=".6" fill="currentColor" stroke="none"/>`),
@@ -65,7 +67,7 @@ const ICONS = {
     `<circle cx="12" cy="12" r="5.8" fill="#15131a"/>` +
     `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${swirl("#d8232f")}</g>` +
     `</svg>`,
-  // wordmark: a torii gate for The Dojo
+  // wordmark: a torii gate for The Floating Dojo
   torii: stroke(`<path d="M2.5 5.5C8.5 3.5 15.5 3.5 21.5 5.5l-.7 2.5H3.2z"/><path d="M5.5 8v13M18.5 8v13M4 12.5h16M12 8v4.5"/>`),
 };
 

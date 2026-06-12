@@ -2,7 +2,7 @@
 
 ## What this is
 
-The Dojo (repo: fab-puzzle): chess-puzzle-style max-damage challenges for
+The Floating Dojo (repo: fab-puzzle): chess-puzzle-style max-damage challenges for
 Flesh and Blood TCG. Static ES-module front-end (no build step) + Python
 optimizer that computes scenario records. Owner: Guilherme
 (gui.bgoulart@gmail.com). UI rule: no emojis — SVG icons only (src/icons.js,

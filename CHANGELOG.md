@@ -1,8 +1,25 @@
 # Changelog
 
-## v0.3.1-alpha — 2026-06-12 — The Dojo (spec 006)
+## v0.3.2-alpha — 2026-06-12 — menu, peekable choices, boots choice
 
-- **Rebrand**: the app is now **The Dojo** (repo name unchanged). Slim
+- Name settled: **The Floating Dojo** (was briefly "The Dojo").
+- **Hamburger menu**: header now shows only undo/redo/restart; Solution
+  (lightbulb, labeled "spoiler!"), scenario editor, action log, theme and
+  help moved into a labeled dropdown. The gear icon is a real cog now.
+- **Peek at the board**: choice dialogs (Lynx, Harmony, Bonds, Katsu,
+  Retrace, Lord of Wind X) get an eye button that hides the dialog so you
+  can read the banished zone / hand / chain; a "Back to your choice" pill
+  restores it. The board stays click-proof while a choice is pending.
+- **Breeze Rider Boots are now a per-hit choice** (destroy or keep) instead
+  of auto-destroying on the first hit; Lynx already offers on every hit and
+  Katsu stays first-hit-only. UI-side freedom only: the optimizer still
+  destroys on the first hit (never worse — the buff lasts the turn).
+- **Floating energy moved onto the pitch pile**: the swirl icon + count now
+  sits on the pitch card (dimmed at zero) instead of a HUD stat next to AP.
+
+## v0.3.1-alpha — 2026-06-12 — The Floating Dojo (spec 006)
+
+- **Rebrand**: the app is now **The Floating Dojo** (repo name unchanged). Slim
   game-style header: torii wordmark, icon-only buttons with tooltips.
   Pre-redesign UI tagged `ui-snapshot-v0.2` for rollback.
 - **SVG icon system** (`src/icons.js`) — zero emojis left in the UI. The

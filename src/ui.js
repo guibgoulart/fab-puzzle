@@ -90,8 +90,25 @@ function modal(title, desc) {
   return { bg, m };
 }
 
+// "Peek at the board": hide a pending-choice modal so the player can read
+// the banished zone / hand / chain, then come back. The transparent backdrop
+// keeps the board click-proof while the choice is pending.
+function addPeek(bg, m) {
+  const pk = document.createElement("button");
+  pk.className = "iconbtn peekbtn"; pk.title = "Peek at the board";
+  pk.innerHTML = icon("eye");
+  pk.onclick = () => bg.classList.add("peeking");
+  m.appendChild(pk);
+  const pill = document.createElement("button");
+  pill.className = "peekpill";
+  pill.innerHTML = `${icon("undo")} Back to your choice`;
+  pill.onclick = () => bg.classList.remove("peeking");
+  bg.appendChild(pill);
+}
+
 function chooseCard(title, desc, opts, allowSkip, cb) {
   const { bg, m } = modal(title, desc);
+  addPeek(bg, m);
   const cs = document.createElement("div"); cs.className = "cards";
   for (const o of opts) {
     const el = cardEl(o.code, o.label || null);
@@ -108,6 +125,7 @@ function chooseCard(title, desc, opts, allowSkip, cb) {
 
 function chooseName(title, desc, names, cb) {
   const { bg, m } = modal(title, desc);
+  addPeek(bg, m);
   for (const n of names) {
     const b = document.createElement("button"); b.className = "namebtn"; b.textContent = n;
     b.onclick = () => { bg.remove(); cb(n); };
@@ -172,7 +190,7 @@ function endCheck() {
 
 function resultText() {
   const rec = SCENARIO.record;
-  return `The Dojo — ${SCENARIO.name}\n` +
+  return `The Floating Dojo — ${SCENARIO.name}\n` +
     `Damage: ${S.dmg}${rec ? ` / par ${rec}` : ""} in ${S.actions} actions` +
     (rec && S.dmg > rec ? " — NEW RECORD!" : rec && S.dmg === rec ? " — matched the par!" : "");
 }
@@ -184,7 +202,7 @@ function endModal() {
     S.dmg > rec ? `${icon("trophy")} <b>You BEAT the optimizer's ${rec}!</b> Export the log and verify — this could be a new record.` :
     S.dmg === rec ? `${icon("trophy")} <b>You matched the par!</b> The optimizer found ${rec} too.` :
     S.dmg >= rec - 5 ? `So close — the par is <b>${rec}</b> (you're ${rec - S.dmg} away). Try another line!` :
-    `The par is <b>${rec}</b>. Hint: the optimizer's line is behind the ${icon("eye")} Solution button.`;
+    `The par is <b>${rec}</b>. Hint: the optimizer's line is in the menu, under <b>Solution</b>.`;
   const { bg, m } = modal("End of turn", "");
   m.innerHTML = `<h3>${icon("flag")} End of turn</h3>
     <div class="endscore"><span class="endnum">${S.dmg}</span> damage
@@ -280,10 +298,27 @@ function activateTunic() {
 
 function hitTriggers(code, combo, done) {
   const steps = [];
-  if (!S.bootsGone && !S.boots) {
-    S.boots = true;
-    log("   [Breeze Rider Boots] destroyed: attack action cards with combo gain go again this turn");
-  }
+  // Breeze Rider Boots: the PLAYER decides on each hit whether to destroy
+  // them (the optimizer always destroys on the first hit — never worse, the
+  // buff lasts the turn — but the choice is yours).
+  if (!S.bootsGone && !S.boots)
+    steps.push(next => {
+      const { bg, m } = modal("Breeze Rider Boots (on hit)",
+        "Destroy Breeze Rider Boots? Attack action cards with combo gain go again " +
+        "this turn (including this attack). Or keep them for a later hit.");
+      addPeek(bg, m);
+      const yes = document.createElement("button"); yes.className = "primary";
+      yes.textContent = "Destroy — combo attacks gain go again";
+      yes.onclick = () => {
+        S.boots = true;
+        log("   [Breeze Rider Boots] destroyed: attack action cards with combo gain go again this turn");
+        bg.remove(); next();
+      };
+      const no = document.createElement("button"); no.textContent = "Keep boots";
+      no.style.marginLeft = "8px";
+      no.onclick = () => { bg.remove(); next(); };
+      m.appendChild(yes); m.appendChild(no);
+    });
   // Katsu hero ability: first attack action hit of the turn
   if (!S.firstHit) {
     S.firstHit = true;
@@ -444,6 +479,7 @@ function playAttack(code, zone, idx) {
         const { bg, m } = modal("Lord of Wind: pay X",
           `X ≤ S/W/Mug cards in your graveyard (${xt}) and ≤ resources+pitch (${S.R}+${maxPitch}). ` +
           "Hand cards are pitched automatically if needed; shuffled cards return to the deck.");
+        addPeek(bg, m);
         const inp = document.createElement("input");
         inp.type = "number"; inp.min = 0; inp.max = maxX; inp.value = maxX;
         m.appendChild(inp);
@@ -503,6 +539,7 @@ function render() {
   $("bestKnown").textContent = SCENARIO.record ? `${SCENARIO.record} damage` : "—";
   $("ap").textContent = S.ap;
   $("res").textContent = S.R;
+  $("res").parentElement.classList.toggle("zero", S.R === 0);
   $("harm").textContent = "+" + S.harmony;
   $("last").textContent = S.last || "—";
   $("link").textContent = S.link;
@@ -556,7 +593,7 @@ function render() {
   slot("Arms", EQUIPMENT.arms[SCENARIO.arms], false, null,
        SCENARIO.arms === "shuko" ? "passive: 2nd ≤2-power attack +1" : "");
   slot("Legs", EQUIPMENT.legs[SCENARIO.legs], S.boots, null,
-       SCENARIO.legs === "boots" ? "auto on 1st hit: combo cards get go again" : "");
+       SCENARIO.legs === "boots" ? "on any hit, your choice: destroy — combo cards get go again" : "");
 
   // hero card, center of the mat — weapons flank it (spec 004 v2)
   const heroEl = $("heroCard");
@@ -1002,8 +1039,11 @@ function helpModal() {
           graveyard / pitch piles</b> on the right — click a pile to browse it.</li>
       <li><b>Undo/redo anything</b>: the arrow buttons, or Ctrl+Z / Ctrl+Y.
           Keyboard: <b>R</b> restart · <b>S</b> scenario editor · <b>L</b> log ·
-          <b>?</b> this help. The half-circle button switches the theme; the
-          eye button reveals the optimizer's line (spoiler!).</li>
+          <b>?</b> this help. Everything else lives in the menu (top right):
+          the optimizer's line (<b>Solution</b> — spoiler!), scenario editor,
+          action log, theme, and this help.</li>
+      <li>During a choice (Lynx, Harmony, Bonds…), use the <b>eye button</b>
+          on the dialog to peek at the board, then come back to the choice.</li>
     </ul>`;
   const b = document.createElement("button"); b.className = "primary";
   b.textContent = "Got it — let's play";
@@ -1050,6 +1090,14 @@ export async function boot() {
   $("btnScenario").onclick = scenarioEditor;
   $("btnHelp").onclick = helpModal;
   $("btnSolution").onclick = solutionModal;
+  // hamburger menu: toggle on the button, close on item click / outside click
+  const menu = $("menuDrop");
+  $("btnMenu").onclick = (e) => { e.stopPropagation(); menu.classList.toggle("open"); };
+  menu.querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", () => menu.classList.remove("open")));
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".menuwrap")) menu.classList.remove("open");
+  });
   $("btnCopyLog").onclick = (e) => {
     navigator.clipboard?.writeText(S.log.join("\n"));
     const b = e.currentTarget;

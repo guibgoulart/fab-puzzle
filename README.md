@@ -1,4 +1,4 @@
-# The Dojo (fab-puzzle)
+# The Floating Dojo (fab-puzzle)
 
 Chess-puzzle-style challenges for **Flesh and Blood TCG**: you get a configured
 game state (hand, arsenal, equipment, stacked deck/graveyard) and must find the
