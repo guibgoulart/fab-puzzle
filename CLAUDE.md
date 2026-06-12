@@ -2,9 +2,11 @@
 
 ## What this is
 
-FaB Puzzle Lab: chess-puzzle-style max-damage challenges for Flesh and Blood
-TCG. Static ES-module front-end (no build step) + Python optimizer that
-computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
+The Dojo (repo: fab-puzzle): chess-puzzle-style max-damage challenges for
+Flesh and Blood TCG. Static ES-module front-end (no build step) + Python
+optimizer that computes scenario records. Owner: Guilherme
+(gui.bgoulart@gmail.com). UI rule: no emojis — SVG icons only (src/icons.js,
+spec 006).
 
 ## Ground rules
 

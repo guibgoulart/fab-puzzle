@@ -6,6 +6,11 @@
 export async function loadScenario() {
   const p = new URLSearchParams(location.search).get("scenario");
   if (!p) return structuredClone(DEFAULT_SCENARIO);
+  if (p.startsWith("local:")) {
+    const sc = localScenarios()[p.slice(6)];
+    if (!sc) throw new Error(`scenario "${p}": not in this browser's saved scenarios`);
+    return structuredClone(sc);
+  }
   const url = p.includes("/") || p.endsWith(".json") ? p : `scenarios/${p}.json`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`scenario "${p}": HTTP ${res.status}`);
@@ -14,11 +19,35 @@ export async function loadScenario() {
   return sc;
 }
 
+// Local scenario library (spec 006): a name → scenario map in localStorage.
+// Good enough until scenarios get share links / a server.
+const LS_SCENARIOS = "dojo_scenarios";
+
+export function localScenarios() {
+  try { return JSON.parse(localStorage.getItem(LS_SCENARIOS) || "{}"); }
+  catch { return {}; }
+}
+export function saveLocalScenario(sc) {
+  const all = localScenarios();
+  all[sc.name] = sc;
+  localStorage.setItem(LS_SCENARIOS, JSON.stringify(all));
+}
+export function deleteLocalScenario(name) {
+  const all = localScenarios();
+  delete all[name];
+  localStorage.setItem(LS_SCENARIOS, JSON.stringify(all));
+}
+
+// Fallback hand-row hint when a scenario doesn't define its own `hint`.
+export const DEFAULT_HINT =
+  "find the maximum-damage line · all attacks hit · you choose the top of your deck";
+
 export const DEFAULT_SCENARIO = {
   name: "Perfect hand vs. passive opponent",
   description: "Full Katsu pool through The Hunted / Rosetta / Super Slam. " +
     "All attacks hit, opponent never blocks, you choose what's on top of your deck " +
     "(justified in-game by Rushing River's stacking).",
+  hint: "find the maximum-damage line · all attacks hit · you choose the top of your deck",
   opponentLife: 40,
   theme: "ninja", // visual theme (spec 005) — Katsu is a Ninja
   record: 104, // optimizer, 2026-06-11 — validated by tests/replays/golden-104.json

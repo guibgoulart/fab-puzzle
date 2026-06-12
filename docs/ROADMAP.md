@@ -1,6 +1,6 @@
 # Roadmap
 
-FaB Puzzle Lab grows along **two tracks that share one core**:
+The Dojo grows along **two tracks that share one core**:
 
 - **Track P — Puzzle game**: the playable product. UI/UX, scenarios, puzzle
   library, scripted opponents. Katsu-first: every interaction we build is
@@ -89,6 +89,16 @@ data.
 - [x] **Scenario editor v1.5**: explicit add-target (Hand / Arsenal /
       Graveyard — no modifier keys), per-zone chip lists with one-click
       remove, copy-budget overflow warning.
+- [x] **The Dojo redesign** (spec 006): rebrand, SVG icon system (no emojis),
+      official-style pitch icon for floating resources, power/go-again dice,
+      taller combat chain w/ kodachi art, uniform mat-card size, new
+      equipment paper-doll layout, solution modal, scenario-driven
+      header/hint text, local scenario save/load in the editor.
+- [ ] **Playmat customization**: user/theme-supplied mat art (custom
+      `--mat-surface` image via theme or localStorage) — the token system
+      from spec 005 is the hook.
+- [ ] **3D / customizable dice**: the `DICE` table in `src/icons.js` +
+      `.die` CSS component are the swap-in point (CSS 3D or canvas).
 
 ### Foundations (small but blocking)
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.3.1-alpha — 2026-06-12 — The Dojo (spec 006)
+
+- **Rebrand**: the app is now **The Dojo** (repo name unchanged). Slim
+  game-style header: torii wordmark, icon-only buttons with tooltips.
+  Pre-redesign UI tagged `ui-snapshot-v0.2` for rollback.
+- **SVG icon system** (`src/icons.js`) — zero emojis left in the UI. The
+  HUD's floating-resource counter ("Res") now uses an official-style
+  **pitch swirl icon** (silver/teal/red) with a tooltip explaining it.
+- **Dice**: damage is shown on yellow **power dice** (HUD total + per-link
+  on the chain); links that granted **go again** get a green die. Faces
+  configurable in `DICE` (3D dice: future).
+- **Combat chain**: much taller band, bigger card chips, and the
+  **kodachi links now show card art** (fixed missing image reference).
+- **Equipment layout**: head/chest/legs stacked left, arms centered in a
+  right column; **hero, kodachis and equipment share one card size**
+  (`--matcard-w`).
+- **Solution spoiler** moved out of the HUD strip into an eye-button modal.
+- **Scenario text is scenario-driven** (name in header, description as
+  tooltip, per-scenario `hint` next to the hand) and the editor can now
+  **save/load/delete local scenarios** (localStorage; also loadable via
+  `?scenario=local:<name>`), plus edit name/description/hint.
+
 ## v0.3.0-alpha — 2026-06-12
 
 ### Playmat board (spec 004) + Ninja theme (spec 005) + editor revamp

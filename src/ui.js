@@ -3,8 +3,9 @@
 
 import { CARDS, IMG_PRIMARY, IMG_FALLBACK, XTARGETS, NAME_CHOICES, EQUIPMENT, KODACHI_IMG, HERO } from "./cards.js";
 import { comboOk, comboBonus, effCost, hasGA, isLegal } from "./engine.js";
-import { DEFAULT_SCENARIO, loadScenario } from "./scenario.js";
+import { DEFAULT_SCENARIO, DEFAULT_HINT, loadScenario, localScenarios, saveLocalScenario, deleteLocalScenario } from "./scenario.js";
 import { POOL } from "./data/pool.js";
+import { icon, die, mountIcons } from "./icons.js";
 
 let SCENARIO = structuredClone(DEFAULT_SCENARIO);
 let S = null;
@@ -61,13 +62,13 @@ export function cardEl(code, extra, extraClass) {
   d.dataset.code = code;
   if (c.img) d.dataset.img = c.img;
   d.title = `${c.name} — cost ${c.cost}, pitch ${c.pitch}, power ${c.power ?? "—"}\n${c.text}` +
-            (c.banned ? `\n⛔ ${c.banned}` : "") + (c.unverified ? `\n⚠ ${c.unverified}` : "");
+            (c.banned ? `\nBANNED: ${c.banned}` : "") + (c.unverified ? `\nUNVERIFIED: ${c.unverified}` : "");
   let inner = `<div class="stripe"></div>
     <div class="fb">
-      <div class="top"><span>⛁${c.cost}</span><span>↺${c.pitch ?? "-"}</span></div>
+      <div class="top"><span>${icon("resource")}${c.cost}</span><span>${icon("pitch")}${c.pitch ?? "-"}</span></div>
       <div class="name">${c.name}</div>
       <div class="text">${c.text}</div>
-      <div class="pw">${c.power === null ? "—" : "⚔ " + c.power}</div>
+      <div class="pw">${c.power === null ? "—" : icon("power") + " " + c.power}</div>
     </div>`;
   if (c.img) {
     const fb = IMG_FALLBACK(c.img);
@@ -75,8 +76,8 @@ export function cardEl(code, extra, extraClass) {
       onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fb}'}else{this.remove()}">`;
   }
   if (extra) inner += `<div class="badge">${extra}</div>`;
-  else if (c.banned) inner += `<div class="badge warn">⛔ banned</div>`;
-  else if (c.unverified) inner += `<div class="badge warn">⚠ unverified</div>`;
+  else if (c.banned) inner += `<div class="badge warn">${icon("ban")} banned</div>`;
+  else if (c.unverified) inner += `<div class="badge warn">${icon("warn")} unverified</div>`;
   d.innerHTML = inner;
   return d;
 }
@@ -132,13 +133,13 @@ function payModal(label, cost, isAttackAction, cb) {
     m.querySelector("p")?.remove();
     const p = document.createElement("p");
     p.innerHTML = `Cost: <b>${cost}</b>${usedDiscount ? ` −${S.pendingDiscount} (Cross Strap) = <b>${eff}</b>` : ""} ·
-      Resources: <b>${S.R}</b> · Selected pitch: <b>${pv}</b>${S.R + pv >= eff ? " ✓ (excess floats)" : ""}`;
+      Resources: <b>${S.R}</b> · Selected pitch: <b>${pv}</b>${S.R + pv >= eff ? ` ${icon("check")} (excess floats)` : ""}`;
     m.insertBefore(p, m.children[1]);
     m.querySelector(".cards")?.remove();
     m.querySelectorAll("button").forEach(b => b.remove());
     const cs = document.createElement("div"); cs.className = "cards";
     S.hand.forEach((h, i) => {
-      const el = cardEl(h, pitched.includes(i) ? "↺ PITCH" : null,
+      const el = cardEl(h, pitched.includes(i) ? `${icon("pitch")} PITCH` : null,
                         pitched.includes(i) ? "selected" : null);
       el.onclick = () => {
         const k = pitched.indexOf(i);
@@ -171,21 +172,21 @@ function endCheck() {
 
 function resultText() {
   const rec = SCENARIO.record;
-  return `FaB Puzzle Lab — ${SCENARIO.name}\n` +
+  return `The Dojo — ${SCENARIO.name}\n` +
     `Damage: ${S.dmg}${rec ? ` / par ${rec}` : ""} in ${S.actions} actions` +
-    (rec && S.dmg > rec ? " — NEW RECORD 🏆" : rec && S.dmg === rec ? " — matched the par 🏆" : "");
+    (rec && S.dmg > rec ? " — NEW RECORD!" : rec && S.dmg === rec ? " — matched the par!" : "");
 }
 
 function endModal() {
   const rec = SCENARIO.record;
   const verdict =
     !rec ? "" :
-    S.dmg > rec ? `🏆 <b>You BEAT the optimizer's ${rec}!</b> Export the log and verify — this could be a new record.` :
-    S.dmg === rec ? `🏆 <b>You matched the par!</b> The optimizer found ${rec} too.` :
+    S.dmg > rec ? `${icon("trophy")} <b>You BEAT the optimizer's ${rec}!</b> Export the log and verify — this could be a new record.` :
+    S.dmg === rec ? `${icon("trophy")} <b>You matched the par!</b> The optimizer found ${rec} too.` :
     S.dmg >= rec - 5 ? `So close — the par is <b>${rec}</b> (you're ${rec - S.dmg} away). Try another line!` :
-    `The par is <b>${rec}</b>. Hint: the optimizer's line is under the spoiler on the left.`;
-  const { bg, m } = modal("🏁 End of turn", "");
-  m.innerHTML = `<h3>🏁 End of turn</h3>
+    `The par is <b>${rec}</b>. Hint: the optimizer's line is behind the ${icon("eye")} Solution button.`;
+  const { bg, m } = modal("End of turn", "");
+  m.innerHTML = `<h3>${icon("flag")} End of turn</h3>
     <div class="endscore"><span class="endnum">${S.dmg}</span> damage
       <span class="enddim">· ${S.actions} actions · chain reached link ${S.link}</span></div>
     <p>${verdict}</p>`;
@@ -193,13 +194,13 @@ function endModal() {
   const mk = (label, fn, primary) => {
     const b = document.createElement("button");
     if (primary) b.className = "primary";
-    b.textContent = label; b.onclick = fn; row.appendChild(b);
+    b.innerHTML = label; b.onclick = fn; row.appendChild(b);
   };
-  mk("⟲ Try again", () => { bg.remove(); restart(); }, true);
-  mk("↩ Undo last play", () => { bg.remove(); undo(); });
-  mk("📋 Copy result", (e) => {
+  mk(`${icon("restart")} Try again`, () => { bg.remove(); restart(); }, true);
+  mk(`${icon("undo")} Undo last play`, () => { bg.remove(); undo(); });
+  mk(`${icon("copy")} Copy result`, (e) => {
     navigator.clipboard?.writeText(resultText() + "\n\n" + S.log.join("\n"));
-    e.target.textContent = "✓ copied";
+    e.currentTarget.innerHTML = `${icon("check")} copied`;
   });
   mk("Close", () => bg.remove());
   m.appendChild(row);
@@ -370,12 +371,15 @@ function playAttack(code, zone, idx) {
       S.last = finalName || nm;
       S.chainNames.push(S.last);
       S.actions++;
-      S.chainView.push({ k: "atk", code, name: S.last, p, combo, link: S.link });
-      log(`▶ ${nm}${combo ? " (COMBO)" : ""}` +
+      const entry = { k: "atk", code, name: S.last, p, combo, link: S.link };
+      S.chainView.push(entry);
+      log(`> ${nm}${combo ? " (COMBO)" : ""}` +
           `${finalName && finalName !== nm ? ` → becomes "${finalName}"` : ""}` +
           `${nm === "Lord of Wind" && bonusX ? " X=" + bonusX : ""}: ${p} damage — total ${S.dmg}`);
       hitTriggers(code, combo, () => {
-        if (hasGA(code, combo, S.boots, S.link)) S.ap++;
+        const ga = hasGA(code, combo, S.boots, S.link);
+        entry.ga = ga; // shown as a go-again die on the chain link
+        if (ga) S.ap++;
         endCheck(); render();
       });
     };
@@ -482,9 +486,9 @@ function playKodachi() {
     S.ap--; S.kod--; S.link++;
     S.dmg += 1; S.last = "Kodachi"; S.chainNames.push("Kodachi");
     S.actions++;
-    S.chainView.push({ k: "wpn", name: "Kodachi", p: 1, link: S.link });
     const ga = S.pitchz.some(c => CARDS[c].cost === 0);
-    log(`▶ Harmonized Kodachi: 1 damage — total ${S.dmg}${ga ? " (go again: 0-cost card in pitch)" : " (NO go again!)"}`);
+    S.chainView.push({ k: "wpn", name: "Kodachi", img: KODACHI_IMG, p: 1, link: S.link, ga });
+    log(`> Harmonized Kodachi: 1 damage — total ${S.dmg}${ga ? " (go again: 0-cost card in pitch)" : " (NO go again!)"}`);
     if (ga) S.ap++;
     endCheck(); render();
   });
@@ -504,6 +508,9 @@ function render() {
   $("link").textContent = S.link;
   $("handCount").textContent = `${S.hand.length} cards`;
   $("scenarioName").textContent = SCENARIO.name;
+  $("scenarioName").title = SCENARIO.description || "";
+  $("scenarioHint").textContent = SCENARIO.hint || DEFAULT_HINT;
+  $("btnSolution").style.display = SCENARIO.solution?.length ? "" : "none";
   $("btnUndo").disabled = !HIST.length;
   $("btnRedo").disabled = !FUT.length;
 
@@ -511,8 +518,8 @@ function render() {
   if (S.over) {
     banner.style.display = "block";
     const rec = SCENARIO.record;
-    banner.innerHTML = `🏁 <b>End of turn!</b> Total damage: <b>${S.dmg}</b>` +
-      (rec ? (S.dmg >= rec ? " — 🏆 you matched or beat the record!" :
+    banner.innerHTML = `${icon("flag")} <b>End of turn!</b> Total damage: <b>${S.dmg}</b>` +
+      (rec ? (S.dmg >= rec ? ` — ${icon("trophy")} you matched or beat the record!` :
               ` — scenario record: ${rec}. Try another line!`) : "");
   } else banner.style.display = "none";
 
@@ -531,7 +538,7 @@ function render() {
              onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(info.img)}'}else{this.remove()}">`
         : `<div class="eqempty">—</div>`) +
       (badge ? `<div class="eqbadge">${badge}</div>` : "") +
-      (used ? `<div class="eqused">✕</div>` : "");
+      (used ? `<div class="eqused">${icon("close")}</div>` : "");
     if (info.img) d.dataset.img = info.img;
     d.title = `${slotName}: ${info.name}${sub ? ` — ${sub}` : ""}` +
       (used ? " (used/destroyed)" : active ? " — CLICK to use" : "");
@@ -556,7 +563,7 @@ function render() {
   heroEl.innerHTML =
     `<img src="${IMG_PRIMARY(HERO.img)}" loading="lazy"
        onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(HERO.img)}'}else{this.remove()}">` +
-    (S.harmony ? `<div class="herobuff">🧘 combo +${S.harmony}</div>` : "");
+    (S.harmony ? `<div class="herobuff">${icon("lotus")} combo +${S.harmony}</div>` : "");
   heroEl.dataset.img = HERO.img;
   heroEl.title = `${HERO.name} — ${HERO.text}`;
 
@@ -576,7 +583,7 @@ function render() {
     el.innerHTML =
       `<img src="${IMG_PRIMARY(KODACHI_IMG)}" loading="lazy"
          onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(KODACHI_IMG)}'}else{this.remove()}">` +
-      (spent ? `<div class="eqused">✕</div>` : "");
+      (spent ? `<div class="eqused">${icon("close")}</div>` : "");
     el.dataset.img = KODACHI_IMG;
     el.title = `Harmonized Kodachi — once per turn, 1 resource: attack for 1` +
       (spent ? " (already attacked)" : canAttack ? " — CLICK to attack" : "");
@@ -602,18 +609,20 @@ function render() {
       const li = document.createElement("div");
       if (e.k === "action") {
         li.className = "raillink action";
-        li.innerHTML = `<div class="rname">⟂ ${e.name}</div>`;
+        li.innerHTML = `${icon("action")}<div class="rname">${e.name}</div>`;
         li.title = `${e.name} — non-attack action (closed the chain)`;
       } else {
         li.className = "raillink" + (e.combo ? " combo" : "") + (e.k === "wpn" ? " weapon" : "");
-        const img = e.code && CARDS[e.code]?.img;
+        const img = e.img || (e.code && CARDS[e.code]?.img);
         li.innerHTML =
           (e.link ? `<div class="rlink">${e.link}</div>` : "") +
           (img ? `<img src="${IMG_PRIMARY(img)}" loading="lazy"
                    onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(img)}'}else{this.remove()}">`
                : `<div class="rname">${e.name}</div>`) +
-          `<div class="rdmg">${e.p}</div>`;
-        li.title = `link ${e.link ?? "—"}: ${e.name}${e.combo ? " (COMBO)" : ""} — ${e.p} damage`;
+          die("power", e.p, "mini rdmg", `${e.p} damage`) +
+          (e.ga ? die("goagain", null, "mini rga", "go again") : "");
+        li.title = `link ${e.link ?? "—"}: ${e.name}${e.combo ? " (COMBO)" : ""} — ${e.p} damage` +
+          (e.ga ? " — go again" : "");
         if (img) li.dataset.img = img;
       }
       seg.appendChild(li);
@@ -639,13 +648,13 @@ function render() {
         if (eff > S.R + pitchAvail)
           reason = `can't pay: needs ${eff}, have ${S.R}+${pitchAvail} pitch`;
       }
-      const d = cardEl(c, combo ? "⚡ COMBO active" : (chainBadge ? "⏳ this chain" : null));
+      const d = cardEl(c, combo ? `${icon("bolt")} COMBO active` : (chainBadge ? `${icon("hourglass")} this chain` : null));
       if (combo) d.classList.add("comboOn");
       if (reason) {
         d.classList.add("unplayable");
-        d.title += `\n🚫 ${reason}`;
+        d.title += `\nBLOCKED: ${reason}`;
         const why = document.createElement("div");
-        why.className = "badge why"; why.textContent = `🚫 ${reason}`;
+        why.className = "badge why"; why.innerHTML = `${icon("ban")} ${reason}`;
         d.appendChild(why);
       } else if (CARDS[c].power === null) {
         d.onclick = () => playHarmony(i);
@@ -682,19 +691,22 @@ function render() {
 
   $("log").textContent = S.log.join("\n");
   $("log").scrollTop = 1e9;
+}
 
-  // solution spoiler
-  const sol = $("solution");
-  sol.innerHTML = "";
-  if (SCENARIO.solution?.length) {
-    const det = document.createElement("details");
-    det.innerHTML = `<summary>🧩 Spoiler: optimizer's ${SCENARIO.record}-damage line</summary>`;
-    const ol = document.createElement("ol");
-    for (const step of SCENARIO.solution) {
-      const li = document.createElement("li"); li.textContent = step; ol.appendChild(li);
-    }
-    det.appendChild(ol); sol.appendChild(det);
+/* solution modal (spec 006) — deliberate click, spoiler-safe */
+function solutionModal() {
+  if (!SCENARIO.solution?.length) return;
+  const { bg, m } = modal(
+    `Optimizer's ${SCENARIO.record ? SCENARIO.record + "-damage " : ""}line`,
+    "Spoiler — the strongest line found for this scenario.");
+  const ol = document.createElement("ol"); ol.className = "solsteps";
+  for (const step of SCENARIO.solution) {
+    const li = document.createElement("li"); li.textContent = step; ol.appendChild(li);
   }
+  m.appendChild(ol);
+  const b = document.createElement("button"); b.textContent = "Close";
+  b.onclick = () => bg.remove();
+  m.appendChild(b);
 }
 
 /* ------------------------------------------------------------ scenario editor */
@@ -725,8 +737,18 @@ function scenarioEditor() {
     i.onchange = () => onch(i.checked);
     return i;
   };
+  const text = (val, onch, placeholder) => {
+    const i = document.createElement("input"); i.type = "text"; i.value = val || "";
+    i.style.flex = "1"; i.style.minWidth = "260px";
+    if (placeholder) i.placeholder = placeholder;
+    i.onchange = () => onch(i.value.trim());
+    return i;
+  };
 
   const eqOpts = part => Object.entries(EQUIPMENT[part]).map(([v, e]) => [v, e.name]);
+  row("Name", text(sc.name, v => sc.name = v, "scenario title (shown in the header)"));
+  row("Description", text(sc.description, v => sc.description = v, "tooltip on the scenario name"));
+  row("Hint", text(sc.hint, v => sc.hint = v, "one-liner next to the hand (defaults to the standard goal)"));
   row("Opponent life", num(sc.opponentLife, 1, 99, v => sc.opponentLife = v));
   row("Record target", num(sc.record ?? 0, 0, 999, v => sc.record = v || null));
   row("Head", select(eqOpts("head"), sc.head, v => sc.head = v));
@@ -748,9 +770,9 @@ function scenarioEditor() {
   const tLabel = document.createElement("label"); tLabel.textContent = "Add cards to";
   targetRow.appendChild(tLabel);
   const tBtns = {};
-  for (const [t, lab] of [["hand", "✋ Hand"], ["arsenal", "🎯 Arsenal"], ["graveyard", "🪦 Graveyard"]]) {
+  for (const [t, lab] of [["hand", `${icon("cards")} Hand`], ["arsenal", `${icon("target")} Arsenal`], ["graveyard", `${icon("grave")} Graveyard`]]) {
     const b = document.createElement("button");
-    b.textContent = lab; b.className = "seg";
+    b.innerHTML = lab; b.className = "seg";
     b.onclick = () => {
       addTarget = t;
       for (const k in tBtns) tBtns[k].classList.toggle("active", k === addTarget);
@@ -765,7 +787,7 @@ function scenarioEditor() {
 
   const controls = document.createElement("div"); controls.className = "row";
   const search = document.createElement("input");
-  search.type = "text"; search.placeholder = "🔎 search the full pool…";
+  search.type = "text"; search.placeholder = "search the full pool…";
   const classSel = document.createElement("select");
   for (const [v, t] of [["all", "Ninja + Generic"], ["Ninja", "Ninja only"], ["Generic", "Generic only"]]) {
     const o = document.createElement("option"); o.value = v; o.textContent = t; classSel.appendChild(o);
@@ -785,21 +807,21 @@ function scenarioEditor() {
     d.className = `card p${p.pitch ?? 0} unplayable`;
     if (p.img) d.dataset.img = p.img;
     d.title = `${p.name} — ${p.typeText}\n${p.text}` +
-      (p.ccBanned ? "\n⛔ banned in CC" : "") +
-      "\n🔒 rules not encoded yet — not playable (contributions welcome!)";
+      (p.ccBanned ? "\nBANNED in CC" : "") +
+      "\nLOCKED: rules not encoded yet — not playable (contributions welcome!)";
     let inner = `<div class="stripe"></div>
       <div class="fb">
-        <div class="top"><span>⛁${p.cost ?? "—"}</span><span>↺${p.pitch ?? "—"}</span></div>
+        <div class="top"><span>${icon("resource")}${p.cost ?? "—"}</span><span>${icon("pitch")}${p.pitch ?? "—"}</span></div>
         <div class="name">${p.name}</div>
         <div class="text">${p.text.slice(0, 120)}</div>
-        <div class="pw">${p.power === null ? "—" : "⚔ " + p.power}</div>
+        <div class="pw">${p.power === null ? "—" : icon("power") + " " + p.power}</div>
       </div>`;
     if (p.img) {
       const fb = IMG_FALLBACK(p.img);
       inner += `<img src="${IMG_PRIMARY(p.img)}" loading="lazy"
         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fb}'}else{this.remove()}">`;
     }
-    inner += `<div class="badge">${p.ccBanned ? "⛔ banned · " : ""}🔒 rules TBD</div>`;
+    inner += `<div class="badge">${p.ccBanned ? icon("ban") + " banned · " : ""}${icon("lock")} rules TBD</div>`;
     d.innerHTML = inner;
     return d;
   };
@@ -846,7 +868,7 @@ function scenarioEditor() {
       `Pick a target zone, then click cards in the gallery to add them.
        Click an entry below to remove it. The graveyard is what Bonds of
        Ancestry / Lord of Wind can use — it counts against the copy budget.` +
-      (over.length ? `<br><b class="warntext">⚠ over the ${sc.copiesPerCard ?? 3}-copy budget:
+      (over.length ? `<br><b class="warntext">${icon("warn")} over the ${sc.copiesPerCard ?? 3}-copy budget:
         ${over.map(c => CARDS[c].name).join(", ")}</b>` : "");
     zoneLists.innerHTML = "";
     const group = (label, items, removeAt) => {
@@ -854,7 +876,7 @@ function scenarioEditor() {
       const l = document.createElement("b"); l.textContent = label; wrap.appendChild(l);
       items.forEach((c, i) => {
         const b = document.createElement("button");
-        b.textContent = `${CARDS[c].name} (${["", "r", "y", "b"][CARDS[c].pitch]}) ✕`;
+        b.innerHTML = `${CARDS[c].name} (${["", "r", "y", "b"][CARDS[c].pitch]}) ${icon("close")}`;
         b.title = "Click to remove";
         b.onclick = () => { removeAt(i); refresh(); };
         wrap.appendChild(b);
@@ -865,12 +887,45 @@ function scenarioEditor() {
       }
       zoneLists.appendChild(wrap);
     };
-    group(`✋ Hand ${sc.hand.length}/4`, sc.hand, i => sc.hand.splice(i, 1));
-    group("🎯 Arsenal", sc.arsenal ? [sc.arsenal] : [], () => { sc.arsenal = null; });
-    group(`🪦 Graveyard (${sc.graveyard.length})`, sc.graveyard, i => sc.graveyard.splice(i, 1));
+    group(`Hand ${sc.hand.length}/4`, sc.hand, i => sc.hand.splice(i, 1));
+    group("Arsenal", sc.arsenal ? [sc.arsenal] : [], () => { sc.arsenal = null; });
+    group(`Graveyard (${sc.graveyard.length})`, sc.graveyard, i => sc.graveyard.splice(i, 1));
     renderGallery();
   };
   refresh();
+
+  // saved scenarios (localStorage — spec 006). Built-ins still load via
+  // ?scenario=<name>; local saves via ?scenario=local:<name> or this picker.
+  const savedRow = document.createElement("div"); savedRow.className = "row";
+  const savedLabel = document.createElement("label"); savedLabel.textContent = "Saved scenarios";
+  const savedSel = document.createElement("select");
+  const refreshSaved = () => {
+    savedSel.innerHTML = "";
+    const names = Object.keys(localScenarios());
+    if (!names.length) {
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "— none saved yet —"; savedSel.appendChild(o);
+    }
+    for (const n of names) {
+      const o = document.createElement("option"); o.value = n; o.textContent = n;
+      savedSel.appendChild(o);
+    }
+  };
+  refreshSaved();
+  const loadBtn = document.createElement("button"); loadBtn.textContent = "Load";
+  loadBtn.onclick = () => {
+    const saved = localScenarios()[savedSel.value];
+    if (!saved) return;
+    SCENARIO = structuredClone(saved);
+    bg.remove(); HIST = []; FUT = []; S = newState(); render();
+  };
+  const delBtn = document.createElement("button"); delBtn.innerHTML = `${icon("close")} Delete`;
+  delBtn.onclick = () => {
+    if (!savedSel.value) return;
+    deleteLocalScenario(savedSel.value); refreshSaved();
+  };
+  savedRow.append(savedLabel, savedSel, loadBtn, delBtn);
+  m.appendChild(savedRow);
 
   // advanced JSON
   const det = document.createElement("details");
@@ -880,18 +935,30 @@ function scenarioEditor() {
   det.appendChild(ta);
   m.appendChild(det);
 
+  const finalScenario = () => det.open ? JSON.parse(ta.value) : sc;
   const ok = document.createElement("button"); ok.className = "primary";
   ok.textContent = "Apply & restart"; ok.style.marginTop = "10px";
   ok.onclick = () => {
     try {
-      const final = det.open ? JSON.parse(ta.value) : sc;
-      SCENARIO = final; bg.remove(); HIST = []; FUT = []; S = newState(); render();
+      SCENARIO = finalScenario(); bg.remove(); HIST = []; FUT = []; S = newState(); render();
+    } catch (e) { alert("Invalid JSON: " + e.message); }
+  };
+  const save = document.createElement("button"); save.style.marginLeft = "8px";
+  save.innerHTML = `${icon("check")} Save locally`;
+  save.title = "Stores this scenario in your browser (localStorage), under its name";
+  save.onclick = () => {
+    try {
+      const final = finalScenario();
+      if (!final.name) { alert("Give the scenario a name first."); return; }
+      saveLocalScenario(final); refreshSaved();
+      save.innerHTML = `${icon("check")} Saved!`;
+      setTimeout(() => { save.innerHTML = `${icon("check")} Save locally`; }, 1200);
     } catch (e) { alert("Invalid JSON: " + e.message); }
   };
   const ca = document.createElement("button"); ca.textContent = "Cancel"; ca.style.marginLeft = "8px";
   ca.onclick = () => bg.remove();
   m.appendChild(document.createElement("br"));
-  m.appendChild(ok); m.appendChild(ca);
+  m.appendChild(ok); m.appendChild(save); m.appendChild(ca);
 }
 
 /* ------------------------------------------------------------ piles */
@@ -912,7 +979,7 @@ function browsePile(title, arr, note) {
 /* ------------------------------------------------------------ onboarding */
 function helpModal() {
   const { bg, m } = modal("How to play", "");
-  m.innerHTML = `<h3>🥷 How to play</h3>
+  m.innerHTML = `<h3>${icon("torii")} How to play</h3>
     <ul class="help">
       <li><b>Goal:</b> deal as much damage as possible in ONE turn. Beat the
           <b>par</b> — the best line the optimizer has found.</li>
@@ -933,9 +1000,10 @@ function helpModal() {
       <li>The board reads like a playmat: equipment on the left (click Strap /
           Tunic / Kodachi to use them), the chain on the field, <b>deck /
           graveyard / pitch piles</b> on the right — click a pile to browse it.</li>
-      <li><b>Undo/redo anything</b>: ↩/↪ buttons, Ctrl+Z / Ctrl+Y. Keyboard:
-          <b>R</b> restart · <b>S</b> scenario editor · <b>L</b> log ·
-          <b>?</b> this help. 🎨 switches the theme.</li>
+      <li><b>Undo/redo anything</b>: the arrow buttons, or Ctrl+Z / Ctrl+Y.
+          Keyboard: <b>R</b> restart · <b>S</b> scenario editor · <b>L</b> log ·
+          <b>?</b> this help. The half-circle button switches the theme; the
+          eye button reveals the optimizer's line (spoiler!).</li>
     </ul>`;
   const b = document.createElement("button"); b.className = "primary";
   b.textContent = "Got it — let's play";
@@ -975,15 +1043,18 @@ export async function boot() {
     alert(`Could not load the requested scenario (${e.message}) — using the default.`);
     SCENARIO = structuredClone(DEFAULT_SCENARIO);
   }
+  mountIcons();
   $("btnReset").onclick = restart;
   $("btnUndo").onclick = undo;
   $("btnRedo").onclick = redo;
   $("btnScenario").onclick = scenarioEditor;
   $("btnHelp").onclick = helpModal;
+  $("btnSolution").onclick = solutionModal;
   $("btnCopyLog").onclick = (e) => {
     navigator.clipboard?.writeText(S.log.join("\n"));
-    e.target.textContent = "✓ copied";
-    setTimeout(() => { e.target.textContent = "📋 copy"; }, 1200);
+    const b = e.currentTarget;
+    b.innerHTML = `${icon("check")} copied`;
+    setTimeout(() => { b.innerHTML = `${icon("copy")} copy`; }, 1200);
   };
   // piles, log drawer, theme (specs 004/005)
   $("gyPile").onclick = () =>

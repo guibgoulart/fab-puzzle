@@ -1,8 +1,9 @@
-# FaB Puzzle Lab
+# The Dojo (fab-puzzle)
 
 Chess-puzzle-style challenges for **Flesh and Blood TCG**: you get a configured
 game state (hand, arsenal, equipment, stacked deck/graveyard) and must find the
-**maximum-damage line** in a single turn.
+**maximum-damage line** in a single turn. Training grounds — drill your lines
+against the optimizer's par.
 
 First scenario: **Katsu, the Wanderer** with a perfect hand against a passive
 opponent. Record (par): **104 damage** (starting life: 40) — every record is a
@@ -26,11 +27,12 @@ reveals (you choose the top — justified in-game by Rushing River's stacking),
 Katsu / Bonds / Lynx / Mask triggers, Retrace the Past naming, Lord of Wind's X.
 Clickable equipment: **Heartened Cross Strap** (action: next attack action −2,
 closes the chain) and **Fyendal's Spring Tunic** (instant: +1 resource).
-Undo/redo with `Ctrl+Z`/`Ctrl+Y` (restart: `R`). The scenario editor (⚙ or `S`)
-configures loadout, hand, arsenal, banlist enforcement and the record target,
-and lets you browse the full pool of cards Katsu can run (generated from
-canonical data — see [docs/CARD-DATA.md](docs/CARD-DATA.md)). Load other
-scenarios with `?scenario=<name>` (files in `/scenarios`).
+Undo/redo with `Ctrl+Z`/`Ctrl+Y` (restart: `R`). The scenario editor (gear
+button or `S`) configures loadout, hand, arsenal, banlist enforcement and the
+record target, lets you browse the full pool of cards Katsu can run (generated
+from canonical data — see [docs/CARD-DATA.md](docs/CARD-DATA.md)), and can
+save scenarios locally (localStorage). Load other scenarios with
+`?scenario=<name>` (files in `/scenarios`) or `?scenario=local:<name>`.
 
 Model conventions (v0.3): all attacks hit; opponent never defends; max 3
 copies per unique card (name + pitch) across all zones; the **graveyard is a

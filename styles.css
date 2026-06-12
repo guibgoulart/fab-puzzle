@@ -24,6 +24,8 @@ body[data-theme="base"] {
   --fs-xs: 11px; --fs-s: 12px; --fs-m: 13px; --fs-l: 15px; --fs-xl: 18px;
   --radius: 10px;
   --serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  /* uniform mat-card width: hero, kodachis and equipment all match (spec 006) */
+  --matcard-w: 118px;
 }
 
 /* Ninja (Katsu): ink-dark blues/charcoal, crimson accent, gold combo glow,
@@ -79,25 +81,44 @@ textarea {
   font-family: Consolas, monospace; font-size: var(--fs-s);
 }
 
+/* inline SVG icons (spec 006) */
+.ic { width: 1em; height: 1em; display: inline-block; vertical-align: -.15em; flex: none; }
+
 header {
-  display: flex; align-items: center; gap: 12px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 10px; padding: 6px 14px;
   background: var(--panel); border-bottom: 2px solid #000; flex-wrap: wrap;
 }
 header h1 {
+  display: inline-flex; align-items: center; gap: 8px;
   font-size: var(--fs-xl); margin: 0; color: var(--accent);
-  font-family: var(--serif); letter-spacing: 1px;
+  font-family: var(--serif); letter-spacing: 3px; text-transform: uppercase;
 }
+header h1 .ic { width: 22px; height: 22px; }
 header .sub { color: var(--dim); font-size: var(--fs-s); }
 header .spacer, .topstrip .spacer { flex: 1; }
+.iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; border-radius: 9px; color: var(--dim);
+}
+.iconbtn:hover:not(:disabled) { color: var(--txt); }
+.iconbtn .ic { width: 17px; height: 17px; }
 
-/* HUD + opponent strip */
+/* HUD + opponent strip — game-HUD plaques, not inline web text */
 .topstrip {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 7px 22px; background: rgba(0, 0, 0, .25);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 16px; background: rgba(0, 0, 0, .25);
   border-bottom: 1px solid var(--line); position: relative;
 }
-.hudstat { color: var(--dim); font-size: var(--fs-s); white-space: nowrap; }
-.hudstat b { color: var(--accent); font-size: var(--fs-l); margin-left: 4px; }
+.hudstat {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--dim); font-size: var(--fs-s); white-space: nowrap;
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--line);
+  border-radius: 9px; padding: 4px 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 1px 3px rgba(0, 0, 0, .35);
+}
+.hudstat .ic { width: 14px; height: 14px; opacity: .85; }
+.hudstat .resic .ic, .hudstat .ic.resic { width: 18px; height: 18px; opacity: 1; }
+.hudstat b { color: var(--accent); font-size: var(--fs-l); }
 .hudstat.opphud b { color: var(--red); }
 .lifebar.slim {
   display: inline-block; width: 130px; height: 8px; background: #3a1410;
@@ -107,14 +128,32 @@ header .spacer, .topstrip .spacer { flex: 1; }
   display: block; height: 100%; width: 100%;
   background: linear-gradient(90deg, var(--red), #e74c3c); transition: width .25s;
 }
-#solution summary { cursor: pointer; color: var(--dim); font-size: var(--fs-s); }
-#solution ol {
-  margin: 0; padding: 10px 10px 10px 28px; color: var(--dim); font-size: var(--fs-s);
-  position: absolute; right: 16px; top: calc(100% + 4px); z-index: 20;
-  background: var(--panel); border: 1px solid var(--accent); border-radius: 8px;
-  max-width: 520px;
+/* solution steps (modal — spec 006 replaces the topstrip spoiler) */
+.solsteps {
+  margin: 6px 0 14px; padding-left: 26px; color: var(--dim);
+  font-size: var(--fs-m); max-width: 640px;
 }
-#solution li { margin: 2px 0; }
+.solsteps li { margin: 5px 0; line-height: 1.35; }
+
+/* dice (spec 006): pseudo-3D faces; the table in icons.js picks glyph+color */
+.die {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 30px; min-width: 30px; padding: 0 7px; border-radius: 8px;
+  font-weight: 800; color: #fff; font-size: var(--fs-m); white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, .35),
+    inset 0 -3px 4px rgba(0, 0, 0, .45),
+    1px 2px 5px rgba(0, 0, 0, .5);
+}
+.die .ic { width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.die b { font-weight: 800; }
+.die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
+.die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
+.die.big { height: 38px; padding: 0 11px; font-size: 17px; border-radius: 10px; }
+.die.big .ic { width: 17px; height: 17px; }
+.die.mini { height: 22px; min-width: 22px; padding: 0 5px; font-size: var(--fs-xs); border-radius: 6px; gap: 2px; }
+.die.mini .ic { width: 11px; height: 11px; }
 
 /* ============================== the mat (spec 004 v2) ============================== */
 .mat {
@@ -126,7 +165,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 
 /* combat chain band across the top, official-mat style */
 .chainband {
-  position: relative; min-height: 132px; padding: 12px 20px 14px;
+  position: relative; min-height: 188px; padding: 16px 20px 18px;
   border-bottom: 1px solid var(--zone-frame);
 }
 .chaintitle {
@@ -140,7 +179,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 /* mat body: equipment | hero center | piles */
 .matbody {
   display: grid; gap: 18px; padding: 16px 20px 18px;
-  grid-template-columns: 300px minmax(0, 1fr) 280px;
+  grid-template-columns: 290px minmax(0, 1fr) 280px;
   align-items: start;
 }
 
@@ -164,11 +203,12 @@ header .spacer, .topstrip .spacer { flex: 1; }
   width: 100%; height: 100%; font-size: 12px;
 }
 
-/* equipment: paper-doll — head / chest+arms / legs */
+/* equipment: head/chest/legs stacked in the left column, arms alone in the
+   right column's middle row (spec 006) */
 .equip {
-  display: grid; gap: 10px; justify-items: center;
-  grid-template-columns: repeat(2, 92px); justify-content: center;
-  grid-template-areas: "head head" "chest arms" "legs legs";
+  display: grid; gap: 12px; justify-items: center; align-items: center;
+  grid-template-columns: repeat(2, var(--matcard-w)); justify-content: center;
+  grid-template-areas: "head ." "chest arms" "legs .";
 }
 .eqslot[data-slot="head"] { grid-area: head; }
 .eqslot[data-slot="chest"] { grid-area: chest; }
@@ -176,7 +216,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .eqslot[data-slot="legs"] { grid-area: legs; }
 .eqslot {
   position: relative; border: 1px solid var(--zone-frame); border-radius: 8px;
-  overflow: hidden; background: rgba(0, 0, 0, .25); width: 92px; aspect-ratio: 450/628;
+  overflow: hidden; background: rgba(0, 0, 0, .25); width: var(--matcard-w); aspect-ratio: 450/628;
   transition: border-color var(--speed), transform var(--speed), box-shadow var(--speed);
   box-shadow: 2px 3px 10px rgba(0, 0, 0, .5);
 }
@@ -208,7 +248,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .centercol { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .herorow { display: flex; gap: 18px; align-items: center; justify-content: center; }
 .heroslot {
-  position: relative; width: 150px; aspect-ratio: 450/628; border-radius: 10px;
+  position: relative; width: var(--matcard-w); aspect-ratio: 450/628; border-radius: 10px;
   overflow: hidden; border: 2px solid var(--zone-frame);
   box-shadow: 0 6px 22px rgba(0, 0, 0, .6), 0 0 0 4px rgba(0, 0, 0, .25);
 }
@@ -219,7 +259,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
   font-size: var(--fs-s); padding: 3px 0;
 }
 .wslot {
-  position: relative; width: 104px; aspect-ratio: 450/628; border-radius: 8px;
+  position: relative; width: var(--matcard-w); aspect-ratio: 450/628; border-radius: 8px;
   border: 1px solid var(--zone-frame); background: rgba(0, 0, 0, .16); overflow: hidden;
   transition: transform var(--speed), box-shadow var(--speed), border-color var(--speed);
 }
@@ -294,12 +334,12 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .card.comboOn { box-shadow: 0 0 12px 2px var(--glow); border-color: #e0a93c; }
 .card.selected { outline: 2px solid var(--blue); }
 
-/* combat chain rail */
-.rail { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 106px; }
+/* combat chain rail — taller links (spec 006) */
+.rail { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 158px; }
 .rail > .pill { background: rgba(0, 0, 0, .35); }
 .railseg {
   display: flex; flex-wrap: wrap; gap: 0; align-items: center;
-  padding: 6px 16px 6px 6px; border-radius: 10px;
+  padding: 8px 20px 8px 8px; border-radius: 12px;
   border: 1px dashed var(--zone-frame); opacity: .4;
 }
 .railseg.live {
@@ -307,10 +347,10 @@ header .spacer, .topstrip .spacer { flex: 1; }
   background: rgba(0, 0, 0, .22); box-shadow: inset 0 0 30px rgba(0, 0, 0, .35);
 }
 .raillink {
-  width: 66px; height: 92px; border-radius: 6px; position: relative; overflow: hidden;
+  width: 98px; height: 137px; border-radius: 8px; position: relative; overflow: hidden;
   background: var(--panel2); border: 1px solid var(--line); flex: none;
-  margin-right: -11px; /* overlap like cards on a mat */
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, .55);
+  margin-right: -16px; /* overlap like cards on a mat */
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, .55);
 }
 .railseg .raillink:last-child { margin-right: 0; }
 .raillink:hover { z-index: 3; }
@@ -318,20 +358,17 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .raillink.combo { border-color: #e0a93c; box-shadow: 0 0 8px 1px var(--glow); z-index: 1; }
 .raillink.weapon { border-color: var(--grey); }
 .raillink.action {
-  width: auto; height: auto; padding: 5px 9px; align-self: stretch;
-  display: flex; align-items: center; border-style: dashed; color: var(--dim);
+  width: auto; height: auto; padding: 6px 10px; align-self: stretch;
+  display: flex; align-items: center; gap: 5px; border-style: dashed; color: var(--dim);
   margin-right: 2px; font-size: var(--fs-xs);
 }
-.raillink .rname { font-size: var(--fs-xs); line-height: 1.15; padding: 3px; }
+.raillink .rname { font-size: var(--fs-xs); line-height: 1.2; padding: 4px; }
 .raillink .rlink {
   position: absolute; top: 0; left: 0; z-index: 1; background: rgba(10, 10, 16, .85);
-  color: var(--dim); font-size: 9px; padding: 0 4px; border-radius: 0 0 4px 0;
+  color: var(--dim); font-size: 10px; padding: 1px 5px; border-radius: 0 0 5px 0;
 }
-.raillink .rdmg {
-  position: absolute; bottom: 0; right: 0; z-index: 1; background: rgba(10, 10, 16, .88);
-  color: var(--accent); font-weight: 700; font-size: var(--fs-s);
-  padding: 0 5px; border-radius: 5px 0 0 0;
-}
+.raillink .rdmg { position: absolute; bottom: 4px; right: 4px; z-index: 1; }
+.raillink .rga { position: absolute; bottom: 4px; left: 4px; z-index: 1; }
 
 /* ============================== chrome ============================== */
 .banner {
@@ -398,19 +435,20 @@ ul.help b { color: var(--accent); }
 
 /* ============================== small screens ============================== */
 @media (max-width: 1100px) {
-  .matbody { grid-template-columns: 220px minmax(0, 1fr); }
+  body { --matcard-w: 94px; }
+  .matbody { grid-template-columns: 230px minmax(0, 1fr); }
   .pilescol { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
   .pilescol .matzone { flex: 1 1 140px; }
-  .equip { grid-template-columns: repeat(2, 80px); }
-  .eqslot { width: 80px; }
 }
 @media (max-width: 760px) {
+  body { --matcard-w: 84px; }
   .hide-s { display: none; }
   .matbody { grid-template-columns: 1fr; }
   .herorow { gap: 10px; }
-  .heroslot { width: 120px; }
-  .wslot { width: 84px; }
   .card { width: 96px; height: 134px; }
   .handcards .card { width: 104px; height: 145px; }
-  header { gap: 8px; padding: 8px 10px; }
+  .raillink { width: 76px; height: 106px; }
+  .chainband { min-height: 150px; }
+  .rail { min-height: 124px; }
+  header { gap: 6px; padding: 6px 8px; }
 }
