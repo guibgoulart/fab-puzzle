@@ -5,11 +5,16 @@
 ```
 index.html          shell (zones layout, header, modal root)
 styles.css          design tokens (type scale, colors) + components
-src/cards.js        card pool data (stats, rules text, image IDs, ban flags)
+src/cards.js        ENCODED cards (stats, rules text, image IDs, ban flags)
+src/data/pool.js    GENERATED full Katsu pool (tools/build-cards.mjs) — entries
+                    with a `code` map to cards.js; the rest are browse-only
 src/engine.js       pure rules predicates (comboOk, comboBonus, effCost, hasGA, isLegal)
-src/scenario.js     scenario shape + default scenario (incl. record + solution spoiler)
+src/scenario.js     scenario shape, default scenario, loadScenario (?scenario=)
 src/ui.js           game state, state transitions, modals, rendering, scenario editor
-katsu_sim.py        optimizer: same rules, DFS w/ memo + beam search; computes records
+katsu_sim.py        optimizer (DFS w/ memo + beam) + replay validator (same rules)
+scenarios/*.json    scenario files loadable via URL param
+tests/replays/      golden lines: scenario + explicit-choice moves + expected total
+tools/              fetch-cards / card lookup / build-cards (see docs/CARD-DATA.md)
 ```
 
 ## Game-state model (v0.2)
@@ -21,9 +26,13 @@ One object `S`:
   rewrite it), `link` — chain link count, `chainNames` — names seen this chain
 - `hand`, `ars`, `ban` (banished, playable this TURN), `banChain` (Bonds
   fetches, playable this CHAIN — expire on chain close), `pitchz`
-- `bud` — copy budget per card code (3 minus copies used anywhere); models
-  deck+graveyard "wishfully": any reveal/draw/fetch picks from remaining budget.
-  This is the v0.2 simplification — v0.3 will make deck/GY explicit zones.
+- `gy` — explicit graveyard (spec 003): pre-stocked by the scenario, fed by
+  Katsu discards, Harmony on resolution, and chain-close dumps of
+  `chainCards` (attack action cards on the OPEN chain). Bonds banishes from
+  it; Lord of Wind's X reads it and shuffles back into the budget.
+- `bud` — DECK copy budget per card code (3 minus copies in any zone): any
+  reveal/draw/deck-search picks from remaining budget ("you choose the top").
+  v0.4 replaces this with a finite stacked deck.
 - equipment flags: `pendingDiscount` (Cross Strap), `tunicUsed`, `headUsed`,
   `boots`/`bootsGone`, `katsuUsed`, `firstHit`, `kod`, `low` (Shuko counter)
 
@@ -39,7 +48,8 @@ Undo: full-state snapshots (`HIST`), Ctrl+Z.
 
 ## Invariants
 
-1. Both engines (JS/Python) agree; golden lines 71/79/89 replay identically.
+1. Both engines (JS/Python) agree; golden lines in `tests/replays/` replay to
+   their exact totals (`python katsu_sim.py replay`).
 2. Copy budget never goes negative; banned/unverified cards never enter pools
    when the scenario forbids them.
 3. "Player chooses the top of the deck" is the only luck abstraction.

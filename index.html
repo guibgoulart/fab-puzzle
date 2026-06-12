@@ -6,70 +6,94 @@
 <title>FaB Puzzle Lab — Katsu</title>
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-theme="ninja">
 <header>
   <h1>FaB Puzzle Lab</h1>
   <span class="sub" id="scenarioName"></span>
-  <span class="sub">find the maximum-damage line · all attacks hit · you choose the top of your deck</span>
   <span class="spacer"></span>
-  <button id="btnUndo" title="Ctrl+Z">↩ Undo</button>
-  <button id="btnReset">⟲ Restart</button>
-  <button id="btnScenario">⚙ Scenario</button>
+  <button id="btnUndo" title="Undo (Ctrl+Z)">↩ Undo</button>
+  <button id="btnRedo" title="Redo (Ctrl+Y)">↪ Redo</button>
+  <button id="btnReset" title="Restart (R)">⟲ Restart</button>
+  <button id="btnScenario" title="Scenario editor (S)">⚙ Scenario</button>
+  <button id="btnLog" title="Action log (L)">📜 Log</button>
+  <button id="btnTheme" title="Switch theme">🎨</button>
+  <button id="btnHelp" title="How to play (?)">？</button>
 </header>
 
-<div class="wrap">
-  <div class="col">
-    <div class="panel">
-      <h2>Opponent (never blocks)</h2>
-      <div class="stat"><span>Life</span><span id="oppLife" class="big"></span></div>
-      <div class="lifebar"><div id="lifebarFill"></div></div>
-      <div class="stat"><span>Damage dealt</span><span id="dmg" class="big">0</span></div>
-      <div class="stat"><span>Scenario record</span><b id="bestKnown"></b></div>
-      <div id="solution"></div>
-    </div>
-    <div class="panel">
-      <h2>Your turn</h2>
-      <div class="stat"><span>Action points</span><b id="ap"></b></div>
-      <div class="stat"><span>Resources</span><b id="res"></b></div>
-      <div class="stat"><span>Harmony buff (+X combo)</span><b id="harm"></b></div>
-      <div class="stat"><span>Last attack (name)</span><b id="last"></b></div>
-      <div class="stat"><span>Chain link</span><b id="link"></b></div>
-    </div>
-    <div class="panel">
-      <h2>Equipment / Weapons</h2>
-      <div class="equip" id="equip"></div>
-    </div>
-    <div class="panel">
-      <h2>Pitch zone</h2>
-      <div class="cards" id="pitch"></div>
-    </div>
-    <div class="panel">
-      <h2>Log</h2>
-      <div id="log"></div>
-    </div>
-  </div>
-
-  <div class="col">
-    <div class="banner" id="banner"></div>
-    <div class="panel">
-      <h2>Combat chain</h2>
-      <div class="chain" id="chain"></div>
-    </div>
-    <div class="panel">
-      <h2>Banished, playable <span class="pill">Harmony / Katsu / Bonds / Lynx</span></h2>
-      <div class="cards" id="banish"></div>
-    </div>
-    <div class="panel">
-      <h2>Arsenal</h2>
-      <div class="cards" id="arsenal"></div>
-    </div>
-    <div class="panel">
-      <h2>Hand <span class="pill" id="handCount"></span></h2>
-      <div class="cards" id="hand"></div>
-    </div>
-  </div>
+<div class="topstrip">
+  <span class="hudstat">⚡ AP <b id="ap"></b></span>
+  <span class="hudstat">⛁ Res <b id="res"></b></span>
+  <span class="hudstat">🧘 Harmony <b id="harm"></b></span>
+  <span class="hudstat">🔗 Link <b id="link"></b></span>
+  <span class="hudstat wide">⚔ Last <b id="last"></b></span>
+  <span class="spacer"></span>
+  <span class="hudstat opphud">Opponent <b id="oppLife"></b></span>
+  <span class="lifebar slim"><span id="lifebarFill"></span></span>
+  <span class="hudstat">💥 Damage <b id="dmg">0</b></span>
+  <span class="hudstat">🏆 Par <b id="bestKnown"></b></span>
+  <span id="solution"></span>
 </div>
 
+<div class="banner" id="banner"></div>
+
+<main class="mat">
+  <div class="chainband">
+    <div class="chaintitle">COMBAT&nbsp;CHAIN</div>
+    <div class="rail" id="chain"></div>
+  </div>
+
+  <div class="matbody">
+    <aside class="equipcol">
+      <div class="equip" id="equip"></div>
+    </aside>
+
+    <section class="centercol">
+      <div class="herorow">
+        <div class="wslot" id="weaponL"></div>
+        <div class="heroslot" id="heroCard"></div>
+        <div class="wslot" id="weaponR"></div>
+      </div>
+      <div class="matzone arsenalzone">
+        <div class="zonename">Arsenal</div>
+        <div class="cards centered" id="arsenal"></div>
+      </div>
+    </section>
+
+    <aside class="pilescol">
+      <div class="matzone pilezone clickable" id="gyPile" title="Graveyard — click to browse">
+        <div class="zonename">Graveyard <span class="zcount" id="gyCount">0</span></div>
+        <div class="pileface" id="gyFace"><div class="cardback empty"></div></div>
+      </div>
+      <div class="pilerow">
+        <div class="matzone pilezone clickable" id="pitchPile" title="Pitch — click to browse">
+          <div class="zonename">Pitch <span class="zcount" id="pitchCount">0</span></div>
+          <div class="pileface" id="pitchFace"><div class="cardback empty"></div></div>
+        </div>
+        <div class="matzone pilezone" id="deckPile" title="Deck — budget model: you choose the top">
+          <div class="zonename">Deck</div>
+          <div class="pileface"><div class="cardback">FaB</div></div>
+        </div>
+      </div>
+      <div class="matzone banishzone">
+        <div class="zonename">Banished <span class="pill">playable</span></div>
+        <div class="cards" id="banish"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="handrow">
+  <h2>Hand <span class="pill" id="handCount"></span> <span class="sub hide-s">find the maximum-damage line · all attacks hit · you choose the top of your deck</span></h2>
+  <div class="cards handcards" id="hand"></div>
+</section>
+
+<div class="drawer" id="logDrawer">
+  <h2>Log <button id="btnCopyLog" class="mini" title="Copy the full log">📋 copy</button>
+      <button id="btnCloseLog" class="mini">✕</button></h2>
+  <div id="log"></div>
+</div>
+
+<div id="peek"><img alt=""></div>
 <div id="modalRoot"></div>
 <script type="module">
   import { boot } from "./src/ui.js";

@@ -47,7 +47,7 @@ export const CARDS = {
           text:"When this attacks, choose a card on the combat chain. This gets the chosen card's name. Go again."},
   GSW_r: {name:"Gustwave of the Second Wind", cost:0, pitch:1, power:4, combo:true, ga:false, img:"ROS245",
           text:"Combo (after Surging Strike): gains go again. (It IS a *Gustwave*.)"},
-  TPG_r: {name:"Tempest Palm Gustwave", cost:0, pitch:2, power:3, combo:true, ga:false, img:"SUP246",
+  TPG_y: {name:"Tempest Palm Gustwave", cost:0, pitch:2, power:3, combo:true, ga:false, img:"SUP246",
           text:"Combo (after Surging Strike): +2. If played at chain link 3 or higher: go again. (It IS a *Gustwave*.)"},
   FFist_r:{name:"Fluster Fist", cost:0, pitch:1, power:4, combo:true, ga:false, img:"WTR086",
           text:"Combo (if Open the Center was the last attack): +1 for each attack that has hit this combat chain."},
@@ -62,8 +62,21 @@ export const NAME_CHOICES = ["Open the Center", "Surging Strike", "Rushing River
                              "Whelming Gustwave", "Mugenshi: RELEASE", "Torrent of Tempo"];
 
 export const EQUIPMENT = {
-  head:  {mask: "Mask of Momentum", lynx: "Mask of the Pouncing Lynx", none: "—"},
-  chest: {tunic: "Fyendal's Spring Tunic", strap: "Heartened Cross Strap", none: "—"},
-  arms:  {shuko: "Tiger Stripe Shuko", none: "—"},
-  legs:  {boots: "Breeze Rider Boots", none: "—"},
+  head:  {mask:  {name: "Mask of Momentum", img: "WTR079"},
+          lynx:  {name: "Mask of the Pouncing Lynx", img: "EVR037"},
+          none:  {name: "—"}},
+  chest: {tunic: {name: "Fyendal's Spring Tunic", img: "WTR150"},
+          strap: {name: "Heartened Cross Strap", img: "WTR152"},
+          none:  {name: "—"}},
+  arms:  {shuko: {name: "Tiger Stripe Shuko", img: "UPR158"},
+          none:  {name: "—"}},
+  legs:  {boots: {name: "Breeze Rider Boots", img: "CRU053"},
+          none:  {name: "—"}},
+};
+
+export const KODACHI_IMG = "CRU048";
+
+export const HERO = {
+  name: "Katsu, the Wanderer", img: "WTR076",
+  text: "The first time an attack action card you control hits each turn, you may discard a 0-cost card: search your deck for a combo card, banish it — playable this turn.",
 };

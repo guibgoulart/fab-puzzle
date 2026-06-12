@@ -1,0 +1,32 @@
+{
+  "name": "golden-96 (human line, 2026-06-11 — triple Bonds chain into Flood/Break Tide, Retrace finisher)",
+  "expected": 96,
+  "scenario": {
+    "hand": ["H_b", "H_b", "H_b", "S_r"],
+    "arsenal": "W_r",
+    "graveyard": ["GSW_r", "TPG_y", "RT_b", "RR_r", "FFist_y"],
+    "head": "lynx", "chest": "strap", "arms": "shuko", "legs": "boots",
+    "kodachis": 2, "copiesPerCard": 3,
+    "enforceBanlist": true, "allowUnverified": false
+  },
+  "moves": [
+    { "t": "harmony", "banish": "B_r" },
+    { "t": "harmony", "banish": "B_r" },
+    { "t": "harmony", "banish": "B_r" },
+    { "t": "strap" },
+    { "t": "attack", "code": "S_r", "zone": "hand", "lynx": "FF_y" },
+    { "t": "attack", "code": "W_r", "zone": "ars", "draw": "RR_r" },
+    { "t": "attack", "code": "B_r", "zone": "ban", "bonds": { "banish": "GSW_r", "fetch": "GSW_r" } },
+    { "t": "attack", "code": "GSW_r", "zone": "banc" },
+    { "t": "attack", "code": "B_r", "zone": "ban", "bonds": { "banish": "TPG_y", "fetch": "TPG_y" } },
+    { "t": "attack", "code": "TPG_y", "zone": "banc" },
+    { "t": "attack", "code": "B_r", "zone": "ban", "bonds": { "banish": "RT_b", "fetch": "RT_b" } },
+    { "t": "attack", "code": "RR_r", "zone": "hand" },
+    { "t": "attack", "code": "FF_y", "zone": "ban", "reveal": "FF_y" },
+    { "t": "attack", "code": "FF_y", "zone": "hand", "reveal": "FF_y" },
+    { "t": "attack", "code": "FF_y", "zone": "hand", "reveal": "BT_y" },
+    { "t": "attack", "code": "BT_y", "zone": "hand", "banish": "GSW_r" },
+    { "t": "attack", "code": "GSW_r", "zone": "ban" },
+    { "t": "attack", "code": "RT_b", "zone": "banc", "name": "Open the Center" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "basic-combo-13 (no equipment: Surging 5, Whelming combo 4, Retrace combo 4)",
+  "expected": 13,
+  "scenario": {
+    "hand": ["S_r", "W_r", "D_r", "T_r"],
+    "arsenal": null,
+    "head": "none", "chest": "none", "arms": "none", "legs": "none",
+    "kodachis": 0, "copiesPerCard": 3,
+    "enforceBanlist": true, "allowUnverified": false
+  },
+  "moves": [
+    { "t": "attack", "code": "S_r", "zone": "hand", "pitch": ["T_r", "D_r"] },
+    { "t": "attack", "code": "W_r", "zone": "hand", "draw": "RT_b" },
+    { "t": "attack", "code": "RT_b", "zone": "hand", "name": "Surging Strike" }
+  ]
+}

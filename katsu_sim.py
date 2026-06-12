@@ -11,7 +11,8 @@ tratados como escolha); máx. 3 cópias por carta única (nome+pitch), orçament
 global compartilhado entre zonas. Recursos: pitch r=1/y=2/b=3, excesso flutua.
 Action não-ataque fecha a corrente. Combo olha o ÚLTIMO ataque da corrente
 (cartas que "ganham nome" — Retrace/Become — mudam esse nome).
-Uso: python katsu_sim.py [deep [seed]] [wide]
+Uso: python katsu_sim.py [deep [seed]] [wide] [beam [width]]
+     python katsu_sim.py replay [tests/replays/*.json]   # valida golden lines
 """
 
 import sys
@@ -32,7 +33,8 @@ CARDS = {
     "T_r":    dict(cost=1, pitch=1, power=5, combo=False, ga=True,  name="Torrent of Tempo"),
     "RR_r":   dict(cost=0, pitch=1, power=3, combo=True,  ga=False, name="Rushing River"),
     "FF_y":   dict(cost=0, pitch=2, power=1, combo=True,  ga=False, name="Flood of Force"),
-    "BT_y":   dict(cost=1, pitch=2, power=2, combo=True,  ga=False, name="Break Tide"),
+    # canonical EVR038 cost is 0 — was wrongly encoded as 1
+    "BT_y":   dict(cost=0, pitch=2, power=2, combo=True,  ga=False, name="Break Tide"),
     # --- novas ---
     # Retrace the Past (HNT249, majestic, só azul): combo (Gustwave foi o último
     # ataque): nomeia uma carta -> ESTA ganha esse nome, +2 e go again
@@ -44,7 +46,8 @@ CARDS = {
     "GSW_r":  dict(cost=0, pitch=1, power=4, combo=True,  ga=False, name="Gustwave of the Second Wind"),
     # Tempest Palm Gustwave (SUP246, majestic): combo (após Surging): +2;
     # se jogada no elo 3+ da corrente: go again
-    "TPG_r":  dict(cost=0, pitch=1, power=3, combo=True,  ga=False, name="Tempest Palm Gustwave"),
+    # canonical SUP246 is YELLOW (pitch 2) — was wrongly encoded as red pitch 1
+    "TPG_y":  dict(cost=0, pitch=2, power=3, combo=True,  ga=False, name="Tempest Palm Gustwave"),
     # Fluster Fist (WTR): combo (se "Open the Center" foi o último ataque):
     # +1 por ataque que já acertou nesta corrente
     "FFist_r": dict(cost=0, pitch=1, power=4, combo=True, ga=False, name="Fluster Fist"),
@@ -122,16 +125,17 @@ SEEN = {}
 HEADCFG = "mask"
 
 DRAW_CANDIDATES = ["S_r", "W_r", "W_y", "B_r", "FFist_r", "FFist_y", "RT_b",
-                   "FF_y", "Dish_b", "GSW_r"]
-PICK_CHOICES = ["B_r", "W_r", "FF_y", "RT_b", "FFist_r", "GSW_r", "TPG_r", "Mug_y"]
-TRIGGER_CHOICES = [("D_y", "D_r"), ("W_y", "W_r"), ("FFist_y", "FFist_r"),
-                   ("Dish_b", "Dish_b"), ("RT_b", "RT_b"), ("GSW_r", "GSW_r"),
-                   ("Mug_y", "Mug_y"), ("B_r", "B_r"), ("TPG_r", "TPG_r")]
+                   "FF_y", "Dish_b", "GSW_r", "RR_r", "BT_y"]
+PICK_CHOICES = ["B_r", "W_r", "FF_y", "RT_b", "FFist_r", "GSW_r", "TPG_y", "Mug_y"]
+# Cemitério pré-montado do cenário default (spec 003) — consome o budget de 3
+DEFAULT_GY = ["GSW_r", "TPG_y", "RT_b", "RR_r", "FFist_y"]
 FF_TUTOR = ["FF_y", "B_r", "FFist_r", "FFist_y", "RT_b", "W_r", "Mug_y", "Dish_b",
-            "Lord_b", "GSW_r", "TPG_r"]
+            "Lord_b", "GSW_r", "TPG_y", "BT_y", "RR_r"]
 LYNX_CHOICES = ["RT_b", "FFist_b", "FF_y", "Dish_b", "Lord_b", "BT_y", "W_y"]
+# Break Tide on-hit: cartas que vale a pena banir do topo (jogáveis no turno)
+BT_CHOICES = ["GSW_r", "B_r", "FF_y", "FFist_r", "RT_b", "W_r", "TPG_y"]
 if "wide" in sys.argv:
-    DRAW_CANDIDATES += ["FFist_y", "GSW_r", "TPG_r", "Mug_y", "Lord_b", "BT_y", "W_y", "D_r", "T_r", "RR_r"]
+    DRAW_CANDIDATES += ["FFist_y", "Mug_y", "Lord_b", "W_y", "D_r", "T_r"]
 
 
 def key_of(s):
@@ -139,6 +143,7 @@ def key_of(s):
             s["faa"], s["kod"], s["low"], s["disc"], s["strap"], s["boots"],
             tuple(sorted(s["hand"])), s["ars"], tuple(sorted(s["ban"])),
             tuple(sorted(s["banc"])),
+            tuple(sorted(s["gy"])), tuple(sorted(s["chain"])),
             any(CARDS[c]["cost"] == 0 for c in s["pitchz"]),
             tuple(sorted(s["seen"])), tuple(sorted(s["bud"].items())))
 
@@ -157,6 +162,7 @@ def successors(s):
     def clone(**kw):
         n = {**s, "hand": list(s["hand"]), "ban": list(s["ban"]), "banc": list(s["banc"]),
              "pitchz": list(s["pitchz"]), "bud": dict(s["bud"]),
+             "gy": list(s["gy"]), "chain": list(s["chain"]),
              "seen": set(s["seen"]), "log": list(s["log"])}
         n.update(kw)
         return n
@@ -171,6 +177,8 @@ def successors(s):
             n["link"] = 0
             n["seen"] = set()
             n["banc"] = []  # Bonds fetches expire (they were "this combat chain")
+            n["gy"] = n["gy"] + n["chain"] + ["H_b"]  # corrente fechada + a própria Harmony
+            n["chain"] = []
             if pick and n["bud"].get(pick, 0) >= 1:
                 n["bud"][pick] -= 1
                 n["ban"].append(pick)
@@ -208,7 +216,9 @@ def successors(s):
         combo = combo_ok(code, s["last"]) and CARDS[code]["combo"]
         nm = CARDS[code]["name"]
         basecost = effective_cost(code, combo)
-        disc_opts = [min(2, basecost)] if s["disc"] else [0]  # desconto pendente é obrigatório
+        # Cross Strap: aplica no PRÓXIMO attack action card jogado, mesmo que
+        # o desconto seja desperdiçado numa carta de custo 0 (texto canônico)
+        disc_opts = [min(2, basecost)] if s["disc"] else [0]
         base0 = clone()
         if zone == "hand":
             base0["hand"].remove(code)
@@ -223,14 +233,17 @@ def successors(s):
           base = {**base0, "hand": list(base0["hand"]), "ban": list(base0["ban"]), "banc": list(base0["banc"]),
                   "pitchz": list(base0["pitchz"]), "bud": dict(base0["bud"]),
                   "seen": set(base0["seen"]), "log": list(base0["log"]),
-                  "disc": 0 if du else s["disc"]}
+                  "disc": 0}  # consumido por este attack action, mesmo com du=0
           if du:
               base["log"].append(f"     [Cross Strap] -{du} em {code}")
+          elif s["disc"]:
+              base["log"].append(f"     [Cross Strap] desconto desperdiçado em {code} (custo 0)")
           for pitched, newR in payments(base, cost):
             n = {**base, "hand": list(base["hand"]), "ban": list(base["ban"]), "banc": list(base["banc"]),
                  "pitchz": list(base["pitchz"]), "bud": dict(base["bud"]),
                  "seen": set(base["seen"]), "log": list(base["log"]),
-                 "R": newR, "ap": s["ap"] - 1}
+                 "R": newR, "ap": s["ap"] - 1,
+                 "chain": base["chain"] + [code]}  # fica na corrente até fechar
             if pitched:
                 n["hand"].remove(pitched)
                 n["pitchz"].append(pitched)
@@ -251,33 +264,45 @@ def successors(s):
                 if not vs:
                     continue
                 variants = vs
-            # Bonds: gatilho de busca (SÓ com o combo ativo — o gatilho é parte do combo!)
+            # Bonds: gatilho de busca (SÓ com o combo ativo — o gatilho é parte
+            # do combo!). Spec 003: bane uma carta COM COMBO que esteja DE FATO
+            # no cemitério; a cópia de mesmo nome vem do deck (budget).
             if nm == "Bonds of Ancestry" and combo:
                 vs = []
                 for v in variants:
                     vs.append(v)
-                    for gy, fe in TRIGGER_CHOICES:
-                        need = 2 if fe == gy else 1
-                        if v["bud"].get(gy, 0) >= 1 and v["bud"].get(fe, 0) >= need:
-                            v2 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]), "banc": list(v["banc"]) + [fe],
+                    for gy_code in set(v["gy"]):
+                        if not CARDS[gy_code]["combo"]:
+                            continue
+                        gname = CARDS[gy_code]["name"]
+                        for fe in CARDS:
+                            if CARDS[fe]["name"] != gname or v["bud"].get(fe, 0) < 1:
+                                continue
+                            v2 = {**v, "hand": list(v["hand"]), "ban": list(v["ban"]),
+                                  "banc": list(v["banc"]) + [fe],
                                   "pitchz": list(v["pitchz"]), "bud": dict(v["bud"]),
+                                  "gy": list(v["gy"]),
                                   "seen": set(v["seen"]), "log": list(v["log"])}
-                            v2["bud"][gy] -= 1
+                            v2["gy"].remove(gy_code)
                             v2["bud"][fe] -= 1
-                            v2["log"].append(f"     [Bonds] fardo {gy} -> busca {fe}")
+                            v2["log"].append(f"     [Bonds] bane {gy_code} do cemitério -> busca {fe}")
                             vs.append(v2)
                 variants = vs
             for v in variants:
                 xval = 0
                 if nm == "Lord of Wind" and combo:
                     extra = sum(CARDS[c]["pitch"] for c in v["hand"] if c != "H_b")
-                    xres = sum(q for cc, q in v["bud"].items()
-                               if CARDS[cc]["name"] in XTARGET_NAMES)
-                    xval = min(v["R"] + extra, xres)
+                    # spec 003: X limitado às cartas S/W/Mug DE FATO no cemitério;
+                    # as embaralhadas voltam para o deck (budget)
+                    gy_targets = [c for c in v["gy"] if CARDS[c]["name"] in XTARGET_NAMES]
+                    xval = min(v["R"] + extra, len(gy_targets))
                     v = {**v, "hand": [c for c in v["hand"] if c == "H_b"],
                          "ban": list(v["ban"]), "banc": list(v["banc"]), "pitchz": list(v["pitchz"]),
-                         "bud": dict(v["bud"]), "seen": set(v["seen"]),
+                         "bud": dict(v["bud"]), "gy": list(v["gy"]), "seen": set(v["seen"]),
                          "log": list(v["log"]), "R": v["R"] + extra - xval}
+                    for c in gy_targets[:xval]:
+                        v["gy"].remove(c)
+                        v["bud"][c] += 1
                 p = CARDS[code]["power"] + (combo_power_bonus(code, v["link"]) if combo else 0)
                 if nm == "Lord of Wind":
                     p = CARDS[code]["power"] + xval
@@ -325,10 +350,11 @@ def successors(s):
                                 if h["bud"].get(pick, 0) >= 1:
                                     h3 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [pick], "banc": list(h["banc"]),
                                           "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
+                                          "gy": list(h["gy"]) + [zc],  # descarte vai ao cemitério (spec 003)
                                           "seen": set(h["seen"]), "log": list(h["log"])}
                                     h3["hand"].remove(zc)
                                     h3["bud"][pick] -= 1
-                                    h3["log"].append(f"     [Katsu] descarta {zc} -> bane {pick}")
+                                    h3["log"].append(f"     [Katsu] descarta {zc} (GY) -> bane {pick}")
                                     hs.append(h3)
                     expanded.extend(hs)
                 hits = expanded
@@ -384,6 +410,20 @@ def successors(s):
                             nx.append(h2)
                         nx.append(h)
                     hits = nx
+                # Break Tide (combo, on-hit): bane o topo -> jogável no turno
+                if nm == "Break Tide" and combo:
+                    nx = []
+                    for h in hits:
+                        nx.append(h)
+                        for d in BT_CHOICES:
+                            if h["bud"].get(d, 0) >= 1:
+                                h2 = {**h, "hand": list(h["hand"]), "ban": list(h["ban"]) + [d], "banc": list(h["banc"]),
+                                      "pitchz": list(h["pitchz"]), "bud": dict(h["bud"]),
+                                      "seen": set(h["seen"]), "log": list(h["log"])}
+                                h2["bud"][d] -= 1
+                                h2["log"].append(f"     [Break Tide] bane {d} -> jogável")
+                                nx.append(h2)
+                    hits = nx
                 for h in hits:
                     if has_ga(code, combo, True, h["link"]):  # boots já destruída no 1º hit
                         h["ap"] += 1
@@ -391,7 +431,8 @@ def successors(s):
 
     # Heartened Cross Strap: action (fecha a corrente), go again, próximo attack action -2
     if s.get("strap"):
-        n = clone(strap=0, disc=2, last=None, link=0, seen=set(), banc=[])
+        n = clone(strap=0, disc=2, last=None, link=0, seen=set(), banc=[],
+                  gy=s["gy"] + s["chain"], chain=[])
         n["log"].append("  -- Cross Strap destruída: próximo attack action -2 (corrente fecha)")
         succ.append(n)
 
@@ -466,6 +507,203 @@ def beam(start, width):
         frontier = lst[:width]
 
 
+def replay(path):
+    """Step a golden-line replay JSON through the rules and check the total.
+
+    Replay format (tests/replays/*.json): scenario + ordered moves with every
+    choice explicit. Mirrors the UI's state transitions; shares combo_ok /
+    effective_cost / combo_power_bonus / has_ga with the search above.
+    """
+    import json
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    sc = data["scenario"]
+    bud = {c: sc.get("copiesPerCard", 3) for c in CARDS}
+    if sc.get("enforceBanlist", True):
+        for c in ("B_y", "B_b"):
+            bud[c] = 0
+    if not sc.get("allowUnverified", False):
+        bud["BtB_y"] = 0
+    hand = list(sc["hand"])
+    ars = sc.get("arsenal")
+    gy = list(sc.get("graveyard", []))
+    for c in hand:
+        bud[c] -= 1
+    if ars:
+        bud[ars] -= 1
+    for c in gy:
+        bud[c] -= 1
+    assert min(bud.values()) >= 0, "scenario uses more copies than allowed"
+    S = dict(R=0, ap=1, dmg=0, harmony=0, last=None, link=0, disc=0,
+             strap=(sc.get("chest") == "strap"), tunic=(sc.get("chest") == "tunic"),
+             head=sc.get("head", "none"), head_used=(sc.get("head", "none") == "none"),
+             arms=sc.get("arms", "none"),
+             boots_avail=(sc.get("legs") == "boots"), boots=False,
+             first_hit=False, kod=sc.get("kodachis", 2), low=0,
+             hand=hand, ars=ars, ban=[], banc=[], pitchz=[], bud=bud,
+             gy=gy, chain=[])
+    log = []
+
+    def take(code, why):
+        assert S["bud"].get(code, 0) > 0, f"{why}: no copies of {code} left"
+        S["bud"][code] -= 1
+
+    def pitch_cards(codes):
+        for c in codes:
+            S["hand"].remove(c)
+            S["R"] += CARDS[c]["pitch"]
+            S["pitchz"].append(c)
+
+    def close_chain():
+        S["last"] = None
+        S["link"] = 0
+        S["banc"] = []
+        S["gy"] += S["chain"]  # attack action cards on the chain hit the GY
+        S["chain"] = []
+
+    for i, mv in enumerate(data["moves"]):
+        t = mv["t"]
+        where = f"move {i + 1} ({t})"
+        if t == "tunic":
+            assert S["tunic"], where
+            S["tunic"] = False
+            S["R"] += 1
+            continue
+        assert S["ap"] >= 1, f"{where}: no action points"
+        if t == "harmony":
+            S["hand"].remove("H_b")
+            S["harmony"] += 1
+            close_chain()
+            S["gy"].append("H_b")  # non-attack action card -> GY on resolution
+            if mv.get("banish"):
+                take(mv["banish"], where)
+                S["ban"].append(mv["banish"])
+            log.append(f"Harmony #{S['harmony']}" +
+                       (f" — banish {mv.get('banish')}" if mv.get("banish") else ""))
+        elif t == "strap":
+            assert S["strap"], where
+            S["strap"] = False
+            S["disc"] = 2
+            close_chain()
+            log.append("Cross Strap: next attack action −2")
+        elif t == "kodachi":
+            pitch_cards(mv.get("pitch", []))
+            assert S["kod"] > 0 and S["R"] >= 1, where
+            S["R"] -= 1
+            S["ap"] -= 1
+            S["kod"] -= 1
+            S["link"] += 1
+            S["dmg"] += 1
+            S["last"] = "Kodachi"
+            if any(CARDS[c]["cost"] == 0 for c in S["pitchz"]):
+                S["ap"] += 1
+            log.append(f"Kodachi: 1 (tot {S['dmg']})")
+        elif t == "attack":
+            code, zone = mv["code"], mv.get("zone", "hand")
+            nm = CARDS[code]["name"]
+            combo = combo_ok(code, S["last"]) and CARDS[code]["combo"]
+            cost = effective_cost(code, combo)
+            du = min(2, cost) if S["disc"] else 0
+            S["disc"] = 0  # consumed by this attack action even if du == 0
+            if zone == "hand":
+                S["hand"].remove(code)
+            elif zone == "ars":
+                assert S["ars"] == code, where
+                S["ars"] = None
+            elif zone == "banc":
+                S["banc"].remove(code)
+            else:
+                S["ban"].remove(code)
+            pitch_cards(mv.get("pitch", []))
+            assert S["R"] >= cost - du, f"{where}: can't pay {cost - du} with R={S['R']}"
+            S["R"] -= cost - du
+            S["ap"] -= 1
+            S["link"] += 1
+            S["chain"].append(code)  # stays on the chain until it closes
+            if nm == "Bonds of Ancestry" and combo and mv.get("bonds"):
+                gyc, fe = mv["bonds"]["banish"], mv["bonds"]["fetch"]
+                assert gyc in S["gy"], f"{where}: {gyc} is not in the graveyard"
+                assert CARDS[gyc]["combo"], f"{where}: Bonds banish must have combo"
+                assert CARDS[gyc]["name"] == CARDS[fe]["name"], f"{where}: fetch must be same name"
+                S["gy"].remove(gyc)
+                take(fe, where)
+                S["banc"].append(fe)
+            if nm == "Flood of Force" and combo:
+                take(mv["reveal"], where)
+                S["hand"].append(mv["reveal"])
+            final_name = nm
+            if (nm == "Retrace the Past" and combo and mv.get("name")) or \
+               (nm == "Become the Bottle" and mv.get("name")):
+                final_name = mv["name"]
+            xval = 0
+            if nm == "Lord of Wind" and combo:
+                xval = mv.get("x", 0)
+                gy_targets = [c for c in S["gy"] if CARDS[c]["name"] in XTARGET_NAMES]
+                assert xval <= len(gy_targets) and S["R"] >= xval, f"{where}: bad X={xval}"
+                S["R"] -= xval
+                for c in gy_targets[:xval]:
+                    S["gy"].remove(c)
+                    S["bud"][c] += 1  # shuffled back into the deck
+            p = CARDS[code]["power"] + (combo_power_bonus(code, S["link"]) if combo else 0)
+            if nm == "Lord of Wind":
+                p = CARDS[code]["power"] + xval
+            if CARDS[code]["combo"]:
+                p += S["harmony"]
+            if CARDS[code]["power"] <= 2 and S["arms"] == "shuko":
+                if S["low"] == 1:
+                    p += 1
+                S["low"] += 1
+            S["dmg"] += p
+            S["last"] = final_name
+            # on-hit triggers (all attacks hit in this model)
+            if S["boots_avail"] and not S["boots"]:
+                S["boots"] = True
+            if not S["first_hit"]:
+                S["first_hit"] = True
+                if mv.get("katsu"):
+                    d, fe = mv["katsu"]["discard"], mv["katsu"]["fetch"]
+                    assert CARDS[d]["cost"] == 0, f"{where}: Katsu discard must be 0-cost"
+                    S["hand"].remove(d)
+                    S["gy"].append(d)  # discarded -> graveyard
+                    take(fe, where)
+                    S["ban"].append(fe)
+            if not S["head_used"]:
+                if S["head"] == "lynx" and mv.get("lynx"):
+                    fe = mv["lynx"]
+                    assert CARDS[fe]["power"] is not None and CARDS[fe]["power"] <= 2, where
+                    take(fe, where)
+                    S["ban"].append(fe)
+                    S["head_used"] = True
+                elif S["head"] == "mask" and S["link"] >= 3 and mv.get("mask"):
+                    take(mv["mask"], where)
+                    S["hand"].append(mv["mask"])
+                    S["head_used"] = True
+            if nm == "Whelming Gustwave" and combo and mv.get("draw"):
+                take(mv["draw"], where)
+                S["hand"].append(mv["draw"])
+            if nm == "Mugenshi: RELEASE" and combo:
+                nL = S["bud"]["Lord_b"]
+                S["bud"]["Lord_b"] = 0
+                S["hand"] += ["Lord_b"] * nL
+            if nm == "Break Tide" and combo and mv.get("banish"):
+                take(mv["banish"], where)
+                S["ban"].append(mv["banish"])
+            if has_ga(code, combo, S["boots"], S["link"]):
+                S["ap"] += 1
+            log.append(f"{code}{' COMBO' if combo else ''}"
+                       f"{' -> ' + final_name if final_name != nm else ''}: {p} (tot {S['dmg']})")
+        else:
+            raise AssertionError(f"{where}: unknown move type")
+
+    expected = data["expected"]
+    status = "PASS" if S["dmg"] == expected else "FAIL"
+    print(f"[{status}] {data.get('name', path)}: {S['dmg']} damage (expected {expected})")
+    if S["dmg"] != expected:
+        for line in log:
+            print("  " + line)
+        sys.exit(1)
+
+
 TOP_STARTS = [
     ("lynx", "tunic", "S_r", "W_r"),
     ("lynx", "strap", "S_r", "W_r"),
@@ -486,13 +724,18 @@ def run_start(head, chest, f, a, per_start, mode="dfs", width=4000):
     for c in hand:
         bud[c] -= 1
     bud[a] -= 1
+    gy = list(DEFAULT_GY)
+    for c in gy:
+        bud[c] -= 1
     if min(bud.values()) < 0:
         return None
     s = dict(R=1 if chest == "tunic" else 0, disc=0, strap=1 if chest == "strap" else 0,
              ap=1, dmg=0, harmony=0, last=None, link=0, mask=False, boots=False,
              faa=False, kod=2, low=0, hand=hand, ars=a, ban=[], banc=[], pitchz=[],
+             gy=gy, chain=[],
              seen=set(), bud=bud,
-             log=[f"Cabeça: {head} | Peito: {chest} | Mão: 3x H_b + {f} | Arsenal: {a}"])
+             log=[f"Cabeça: {head} | Peito: {chest} | Mão: 3x H_b + {f} | "
+                  f"Arsenal: {a} | GY: {','.join(gy)}"])
     NODES[0] = 0
     SEEN.clear()
     if mode == "beam":
@@ -505,6 +748,16 @@ def run_start(head, chest, f, a, per_start, mode="dfs", width=4000):
 
 
 def main():
+    if "replay" in sys.argv:
+        idx = sys.argv.index("replay")
+        files = sys.argv[idx + 1:]
+        if not files:
+            import glob
+            files = sorted(glob.glob("tests/replays/*.json"))
+        assert files, "no replay files given/found (tests/replays/*.json)"
+        for f in files:
+            replay(f)
+        return
     if "beam" in sys.argv:
         idx = sys.argv.index("beam")
         width = int(sys.argv[idx + 1]) if len(sys.argv) > idx + 1 and sys.argv[idx + 1].isdigit() else 4000

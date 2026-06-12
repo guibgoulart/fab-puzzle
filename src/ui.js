@@ -1,13 +1,15 @@
 // UI + game flow for the Katsu puzzle. State transitions live here;
 // rules predicates live in engine.js.
 
-import { CARDS, IMG_PRIMARY, IMG_FALLBACK, XTARGETS, NAME_CHOICES, EQUIPMENT } from "./cards.js";
+import { CARDS, IMG_PRIMARY, IMG_FALLBACK, XTARGETS, NAME_CHOICES, EQUIPMENT, KODACHI_IMG, HERO } from "./cards.js";
 import { comboOk, comboBonus, effCost, hasGA, isLegal } from "./engine.js";
-import { DEFAULT_SCENARIO } from "./scenario.js";
+import { DEFAULT_SCENARIO, loadScenario } from "./scenario.js";
+import { POOL } from "./data/pool.js";
 
 let SCENARIO = structuredClone(DEFAULT_SCENARIO);
 let S = null;
 let HIST = [];
+let FUT = []; // redo stack — cleared on any new play
 
 /* ------------------------------------------------------------ state */
 function newState() {
@@ -15,6 +17,8 @@ function newState() {
   for (const c in CARDS) bud[c] = isLegal(c, SCENARIO) ? SCENARIO.copiesPerCard : 0;
   for (const c of SCENARIO.hand) bud[c]--;
   if (SCENARIO.arsenal) bud[SCENARIO.arsenal]--;
+  const gy = [...(SCENARIO.graveyard || [])];
+  for (const c of gy) bud[c]--; // pre-stocked graveyard counts against copies
   return {
     R: 0, ap: 1, dmg: 0, harmony: 0, last: null, link: 0,
     pendingDiscount: 0,
@@ -26,9 +30,21 @@ function newState() {
     kod: SCENARIO.kodachis, low: 0,
     hand: [...SCENARIO.hand], ars: SCENARIO.arsenal || null,
     ban: [], banChain: [], pitchz: [], chainNames: [], bud, log: [], over: false,
+    chainView: [], actions: 0,
+    gy, chainCards: [], // graveyard + attack action cards on the OPEN chain
   };
 }
-function snap() { HIST.push(JSON.parse(JSON.stringify(S))); if (HIST.length > 300) HIST.shift(); }
+function snap() {
+  HIST.push(JSON.parse(JSON.stringify(S)));
+  if (HIST.length > 300) HIST.shift();
+  FUT = [];
+}
+function undo() { if (HIST.length) { FUT.push(JSON.parse(JSON.stringify(S))); S = HIST.pop(); render(); } }
+function redo() { if (FUT.length) { HIST.push(JSON.parse(JSON.stringify(S))); S = FUT.pop(); render(); } }
+function restart() {
+  HIST.push(JSON.parse(JSON.stringify(S))); // restart itself is undoable
+  FUT = []; S = newState(); render();
+}
 function log(m) { S.log.push(m); }
 function budgetOpts(filter) {
   return Object.keys(CARDS).filter(c => S.bud[c] > 0 && filter(c)).map(c => ({ code: c }));
@@ -42,6 +58,8 @@ export function cardEl(code, extra, extraClass) {
   const c = CARDS[code];
   const d = document.createElement("div");
   d.className = `card p${c.pitch ?? 0}` + (extraClass ? " " + extraClass : "");
+  d.dataset.code = code;
+  if (c.img) d.dataset.img = c.img;
   d.title = `${c.name} — cost ${c.cost}, pitch ${c.pitch}, power ${c.power ?? "—"}\n${c.text}` +
             (c.banned ? `\n⛔ ${c.banned}` : "") + (c.unverified ? `\n⚠ ${c.unverified}` : "");
   let inner = `<div class="stripe"></div>
@@ -147,7 +165,44 @@ function endCheck() {
   if (S.ap <= 0 && !S.over) {
     S.over = true;
     log(`— END OF TURN — total damage: ${S.dmg}`);
+    endModal();
   }
+}
+
+function resultText() {
+  const rec = SCENARIO.record;
+  return `FaB Puzzle Lab — ${SCENARIO.name}\n` +
+    `Damage: ${S.dmg}${rec ? ` / par ${rec}` : ""} in ${S.actions} actions` +
+    (rec && S.dmg > rec ? " — NEW RECORD 🏆" : rec && S.dmg === rec ? " — matched the par 🏆" : "");
+}
+
+function endModal() {
+  const rec = SCENARIO.record;
+  const verdict =
+    !rec ? "" :
+    S.dmg > rec ? `🏆 <b>You BEAT the optimizer's ${rec}!</b> Export the log and verify — this could be a new record.` :
+    S.dmg === rec ? `🏆 <b>You matched the par!</b> The optimizer found ${rec} too.` :
+    S.dmg >= rec - 5 ? `So close — the par is <b>${rec}</b> (you're ${rec - S.dmg} away). Try another line!` :
+    `The par is <b>${rec}</b>. Hint: the optimizer's line is under the spoiler on the left.`;
+  const { bg, m } = modal("🏁 End of turn", "");
+  m.innerHTML = `<h3>🏁 End of turn</h3>
+    <div class="endscore"><span class="endnum">${S.dmg}</span> damage
+      <span class="enddim">· ${S.actions} actions · chain reached link ${S.link}</span></div>
+    <p>${verdict}</p>`;
+  const row = document.createElement("div"); row.className = "row";
+  const mk = (label, fn, primary) => {
+    const b = document.createElement("button");
+    if (primary) b.className = "primary";
+    b.textContent = label; b.onclick = fn; row.appendChild(b);
+  };
+  mk("⟲ Try again", () => { bg.remove(); restart(); }, true);
+  mk("↩ Undo last play", () => { bg.remove(); undo(); });
+  mk("📋 Copy result", (e) => {
+    navigator.clipboard?.writeText(resultText() + "\n\n" + S.log.join("\n"));
+    e.target.textContent = "✓ copied";
+  });
+  mk("Close", () => bg.remove());
+  m.appendChild(row);
 }
 
 function applyPay(pay, cost) {
@@ -167,7 +222,13 @@ function applyPay(pay, cost) {
 }
 
 function closeChain() {
+  if (S.link > 0) S.chainView.push({ k: "close" });
   S.last = null; S.link = 0; S.chainNames = [];
+  if (S.chainCards.length) {
+    S.gy.push(...S.chainCards);
+    log(`   chain closed: ${S.chainCards.map(c => CARDS[c].name).join(", ")} → graveyard`);
+    S.chainCards = [];
+  }
   if (S.banChain.length) {
     log(`   chain closed: ${S.banChain.map(c => CARDS[c].name).join(", ")} ` +
         `expire (Bonds fetches are playable "this combat chain" only)`);
@@ -179,7 +240,10 @@ function playHarmony(idx) {
   snap();
   S.hand.splice(idx, 1);
   S.harmony++;
+  S.actions++;
   closeChain(); // non-attack action closes the combat chain
+  S.gy.push("H_b"); // non-attack action card goes to the graveyard on resolution
+  S.chainView.push({ k: "action", name: `Harmony #${S.harmony}`, code: "H_b" });
   log(`Ancestral Harmony #${S.harmony}: attacks with combo get +1 this turn (chain closes)`);
   chooseCard("Harmony: banish the top of your deck",
     "You choose what's stacked on top. If it has combo, it's playable this turn (banished zone).",
@@ -197,7 +261,9 @@ function activateStrap() {
   snap();
   S.strapUsed = true;
   S.pendingDiscount = 2;
+  S.actions++;
   closeChain(); // it's an action — playing it closes the combat chain
+  S.chainView.push({ k: "action", name: "Cross Strap −2" });
   log("Heartened Cross Strap destroyed: NEXT attack action card costs 2 less. Go again. (Chain closes.)");
   render();
 }
@@ -228,7 +294,8 @@ function hitTriggers(code, combo, done) {
         (o) => {
           if (o) {
             S.hand.splice(S.hand.indexOf(o.code), 1); S.katsuUsed = true;
-            log(`   [Katsu] discards ${CARDS[o.code].name}`);
+            S.gy.push(o.code); // discarded → graveyard (spec 003)
+            log(`   [Katsu] discards ${CARDS[o.code].name} → graveyard`);
             chooseCard("Katsu: search for a combo card", "Banished from deck, playable this turn.",
               budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null), false,
               (p) => { S.bud[p.code]--; S.ban.push(p.code); log(`   [Katsu] banishes ${CARDS[p.code].name} → playable`); next(); });
@@ -289,6 +356,7 @@ function playAttack(code, zone, idx) {
     else S.ban.splice(idx, 1);
     applyPay(pay, cost);
     S.ap--; S.link++;
+    S.chainCards.push(code); // stays on the chain; goes to graveyard on close
 
     const finish = (bonusX, finalName) => {
       let p = CARDS[code].power + (combo ? comboBonus(code, S.link) : 0);
@@ -301,6 +369,8 @@ function playAttack(code, zone, idx) {
       S.dmg += p;
       S.last = finalName || nm;
       S.chainNames.push(S.last);
+      S.actions++;
+      S.chainView.push({ k: "atk", code, name: S.last, p, combo, link: S.link });
       log(`▶ ${nm}${combo ? " (COMBO)" : ""}` +
           `${finalName && finalName !== nm ? ` → becomes "${finalName}"` : ""}` +
           `${nm === "Lord of Wind" && bonusX ? " X=" + bonusX : ""}: ${p} damage — total ${S.dmg}`);
@@ -311,26 +381,34 @@ function playAttack(code, zone, idx) {
     };
 
     const preSteps = [];
-    // Bonds search trigger — ONLY while the combo is active (it's part of the combo grant)
+    // Bonds search trigger — ONLY while the combo is active (it's part of the
+    // combo grant). The banished card must actually be IN the graveyard;
+    // the same-name copy is searched from the deck (budget). Spec 003.
     if (nm === "Bonds of Ancestry" && combo)
-      preSteps.push((next) => chooseCard("Bonds of Ancestry trigger (combo)",
-        "Banish a combo card from your graveyard → search your deck for a SAME-NAME copy, playable this combat chain. (Consumes 2 copies of the budget.)",
-        budgetOpts(c => CARDS[c].combo && CARDS[c].power !== null).filter(o => {
-          const sameName = Object.keys(CARDS).filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
-            .reduce((a, k) => a + S.bud[k], 0);
-          return sameName >= 2;
-        }).map(o => ({ code: o.code, label: "banish + fetch" })), true,
-        (o) => {
-          if (o) {
-            S.bud[o.code]--;
-            const best = Object.keys(CARDS)
-              .filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
-              .sort((a, b) => CARDS[b].power - CARDS[a].power)[0];
-            S.bud[best]--; S.banChain.push(best);
-            log(`   [Bonds] graveyard ${CARDS[o.code].name} → fetches copy (${best}) → playable THIS CHAIN`);
-          }
-          next();
-        }));
+      preSteps.push((next) => {
+        const opts = [...new Set(S.gy)]
+          .filter(c => CARDS[c].combo && Object.keys(CARDS)
+            .some(k => CARDS[k].name === CARDS[c].name && S.bud[k] > 0))
+          .map(c => ({ code: c, label: "banish from GY + fetch" }));
+        if (!opts.length) {
+          log("   [Bonds] no combo card in the graveyard with a same-name copy left in deck — trigger fizzles");
+          return next();
+        }
+        chooseCard("Bonds of Ancestry trigger (combo)",
+          "Banish a combo card FROM YOUR GRAVEYARD → search your deck for a SAME-NAME copy, playable this combat chain.",
+          opts, true,
+          (o) => {
+            if (o) {
+              S.gy.splice(S.gy.indexOf(o.code), 1); // banished from the graveyard
+              const best = Object.keys(CARDS)
+                .filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
+                .sort((a, b) => CARDS[b].power - CARDS[a].power)[0];
+              S.bud[best]--; S.banChain.push(best);
+              log(`   [Bonds] banishes ${CARDS[o.code].name} from GY → fetches copy (${best}) → playable THIS CHAIN`);
+            }
+            next();
+          });
+      });
     // Flood of Force reveal (combo)
     if (nm === "Flood of Force" && combo)
       preSteps.push((next) => chooseCard("Flood of Force: reveal the top card",
@@ -353,13 +431,15 @@ function playAttack(code, zone, idx) {
     // Lord of Wind: pay X (combo)
     if (nm === "Lord of Wind" && combo)
       preSteps.push((next) => {
-        const xt = Object.keys(CARDS).filter(k => XTARGETS.includes(CARDS[k].name))
-          .reduce((a, k) => a + S.bud[k], 0);
+        // X caps at S/W/Mug cards ACTUALLY in the graveyard (spec 003);
+        // they shuffle back into the deck (budget) as part of the cost.
+        const gyTargets = S.gy.filter(c => XTARGETS.includes(CARDS[c].name));
+        const xt = gyTargets.length;
         const maxPitch = S.hand.reduce((a, c) => a + CARDS[c].pitch, 0);
         const maxX = Math.min(S.R + maxPitch, xt);
         const { bg, m } = modal("Lord of Wind: pay X",
-          `X ≤ S/W/Mug targets in graveyard (${xt}) and ≤ resources+pitch (${S.R}+${maxPitch}). ` +
-          "Hand cards are pitched automatically if needed.");
+          `X ≤ S/W/Mug cards in your graveyard (${xt}) and ≤ resources+pitch (${S.R}+${maxPitch}). ` +
+          "Hand cards are pitched automatically if needed; shuffled cards return to the deck.");
         const inp = document.createElement("input");
         inp.type = "number"; inp.min = 0; inp.max = maxX; inp.value = maxX;
         m.appendChild(inp);
@@ -372,6 +452,11 @@ function playAttack(code, zone, idx) {
             log(`   pitch for X: ${CARDS[c].name} (+${CARDS[c].pitch})`);
           }
           x = Math.min(x, S.R); S.R -= x;
+          for (let k = 0; k < x; k++) {
+            const c = S.gy.find(g => XTARGETS.includes(CARDS[g].name));
+            S.gy.splice(S.gy.indexOf(c), 1);
+            S.bud[c]++; // shuffled back into the deck
+          }
           log(`   [Lord] X=${x}: shuffles ${x} S/W/Mug cards from graveyard into deck`);
           bg.remove(); next(x);
         };
@@ -396,6 +481,8 @@ function playKodachi() {
     applyPay(pay, 1);
     S.ap--; S.kod--; S.link++;
     S.dmg += 1; S.last = "Kodachi"; S.chainNames.push("Kodachi");
+    S.actions++;
+    S.chainView.push({ k: "wpn", name: "Kodachi", p: 1, link: S.link });
     const ga = S.pitchz.some(c => CARDS[c].cost === 0);
     log(`▶ Harmonized Kodachi: 1 damage — total ${S.dmg}${ga ? " (go again: 0-cost card in pitch)" : " (NO go again!)"}`);
     if (ga) S.ap++;
@@ -417,6 +504,8 @@ function render() {
   $("link").textContent = S.link;
   $("handCount").textContent = `${S.hand.length} cards`;
   $("scenarioName").textContent = SCENARIO.name;
+  $("btnUndo").disabled = !HIST.length;
+  $("btnRedo").disabled = !FUT.length;
 
   const banner = $("banner");
   if (S.over) {
@@ -427,56 +516,142 @@ function render() {
               ` — scenario record: ${rec}. Try another line!`) : "");
   } else banner.style.display = "none";
 
-  // equipment
+  // equipment: compact paper-doll grid (head / weapon+chest+arms / legs).
+  // Details live in the tooltip + hover peek; art carries the identity.
   const eq = $("equip"); eq.innerHTML = "";
-  const add = (label, used, onClick) => {
+  const slot = (slotName, info, used, onClick, sub, badge) => {
     const d = document.createElement("div");
-    d.className = "eq" + (used ? " used" : "") + (onClick && !used && !S.over ? " clickable" : "");
-    d.textContent = label;
-    if (onClick && !used && !S.over) d.onclick = onClick;
+    const active = onClick && !used && !S.over;
+    d.className = "eqslot" + (used ? " used" : "") + (active ? " clickable" : "");
+    d.dataset.slot = slotName.toLowerCase();
+    d.innerHTML =
+      `<div class="eqslotname">${slotName}</div>` +
+      (info.img
+        ? `<img src="${IMG_PRIMARY(info.img)}" loading="lazy"
+             onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(info.img)}'}else{this.remove()}">`
+        : `<div class="eqempty">—</div>`) +
+      (badge ? `<div class="eqbadge">${badge}</div>` : "") +
+      (used ? `<div class="eqused">✕</div>` : "");
+    if (info.img) d.dataset.img = info.img;
+    d.title = `${slotName}: ${info.name}${sub ? ` — ${sub}` : ""}` +
+      (used ? " (used/destroyed)" : active ? " — CLICK to use" : "");
+    if (active) d.onclick = onClick;
     eq.appendChild(d);
   };
-  if (SCENARIO.head !== "none")
-    add(EQUIPMENT.head[SCENARIO.head], S.headUsed, null);
-  if (SCENARIO.chest === "tunic")
-    add("Fyendal's Spring Tunic — click: +1 resource (instant)", S.tunicUsed, activateTunic);
-  if (SCENARIO.chest === "strap")
-    add("Heartened Cross Strap — click: next attack action −2 (action, closes chain)",
-        S.strapUsed, activateStrap);
-  if (SCENARIO.arms === "shuko") add("Tiger Stripe Shuko (passive)", false, null);
-  if (SCENARIO.legs === "boots") add("Breeze Rider Boots (auto on 1st hit)", S.boots, null);
-  add(`Harmonized Kodachi ×${S.kod}`, S.kod === 0, null);
-  const kbtn = document.createElement("button");
-  kbtn.textContent = "⚔ Attack with Kodachi (1 resource)";
-  kbtn.disabled = S.over || S.kod < 1 || S.ap < 1;
-  kbtn.onclick = playKodachi;
-  eq.appendChild(kbtn);
+  slot("Head", EQUIPMENT.head[SCENARIO.head], S.headUsed, null,
+       SCENARIO.head === "lynx" ? "on hit: fetch ≤2-power attack" :
+       SCENARIO.head === "mask" ? "3rd+ link hit: draw" : "");
+  slot("Chest", EQUIPMENT.chest[SCENARIO.chest],
+       SCENARIO.chest === "tunic" ? S.tunicUsed : SCENARIO.chest === "strap" ? S.strapUsed : false,
+       SCENARIO.chest === "tunic" ? activateTunic : SCENARIO.chest === "strap" ? activateStrap : null,
+       SCENARIO.chest === "tunic" ? "click — instant: +1 resource" :
+       SCENARIO.chest === "strap" ? "click — action: next attack −2 (closes chain)" : "");
+  slot("Arms", EQUIPMENT.arms[SCENARIO.arms], false, null,
+       SCENARIO.arms === "shuko" ? "passive: 2nd ≤2-power attack +1" : "");
+  slot("Legs", EQUIPMENT.legs[SCENARIO.legs], S.boots, null,
+       SCENARIO.legs === "boots" ? "auto on 1st hit: combo cards get go again" : "");
 
-  // chain
-  const ch = $("chain"); ch.innerHTML = "";
-  if (S.link === 0) ch.innerHTML = '<span class="pill">— chain closed —</span>';
-  for (const l of S.log) {
-    if (l.startsWith("▶")) {
-      const d = document.createElement("div");
-      d.className = "chip" + (l.includes("Kodachi") ? " weapon" : "");
-      d.innerHTML = l.replace("▶ ", "").replace(/ — total \d+/, "")
-                     .replace(/: (\d+) damage/, ": <b>$1</b>");
-      ch.appendChild(d);
+  // hero card, center of the mat — weapons flank it (spec 004 v2)
+  const heroEl = $("heroCard");
+  heroEl.innerHTML =
+    `<img src="${IMG_PRIMARY(HERO.img)}" loading="lazy"
+       onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(HERO.img)}'}else{this.remove()}">` +
+    (S.harmony ? `<div class="herobuff">🧘 combo +${S.harmony}</div>` : "");
+  heroEl.dataset.img = HERO.img;
+  heroEl.title = `${HERO.name} — ${HERO.text}`;
+
+  // Kodachis: one left, one right of the hero; each is its own
+  // once-per-turn attack — left is spent first
+  const totalKod = SCENARIO.kodachis;
+  const spentKod = totalKod - S.kod;
+  const weaponSlot = (el, exists, spent) => {
+    el.innerHTML = "";
+    el.className = "wslot";
+    if (!exists) {
+      el.innerHTML = `<div class="zoneghost">Weapon</div>`;
+      return;
     }
+    const canAttack = !spent && !S.over && S.kod > 0 && S.ap >= 1;
+    el.className = "wslot armed" + (spent ? " used" : "") + (canAttack ? " clickable" : "");
+    el.innerHTML =
+      `<img src="${IMG_PRIMARY(KODACHI_IMG)}" loading="lazy"
+         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(KODACHI_IMG)}'}else{this.remove()}">` +
+      (spent ? `<div class="eqused">✕</div>` : "");
+    el.dataset.img = KODACHI_IMG;
+    el.title = `Harmonized Kodachi — once per turn, 1 resource: attack for 1` +
+      (spent ? " (already attacked)" : canAttack ? " — CLICK to attack" : "");
+    if (canAttack) el.onclick = playKodachi;
+  };
+  weaponSlot($("weaponL"), totalKod >= 1, spentKod >= 1);
+  weaponSlot($("weaponR"), totalKod >= 2, spentKod >= 2);
+
+  // combat chain rail: every link this turn, closed segments dimmed
+  const ch = $("chain"); ch.innerHTML = "";
+  // groups split on close markers; the last group is the live chain
+  const groups = [[]];
+  for (const e of S.chainView) {
+    if (e.k === "close") groups.push([]);
+    else groups[groups.length - 1].push(e);
   }
+  groups.forEach((g, gi) => {
+    if (!g.length) return;
+    const live = gi === groups.length - 1 && S.link > 0;
+    const seg = document.createElement("div");
+    seg.className = "railseg" + (live ? " live" : "");
+    for (const e of g) {
+      const li = document.createElement("div");
+      if (e.k === "action") {
+        li.className = "raillink action";
+        li.innerHTML = `<div class="rname">⟂ ${e.name}</div>`;
+        li.title = `${e.name} — non-attack action (closed the chain)`;
+      } else {
+        li.className = "raillink" + (e.combo ? " combo" : "") + (e.k === "wpn" ? " weapon" : "");
+        const img = e.code && CARDS[e.code]?.img;
+        li.innerHTML =
+          (e.link ? `<div class="rlink">${e.link}</div>` : "") +
+          (img ? `<img src="${IMG_PRIMARY(img)}" loading="lazy"
+                   onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(img)}'}else{this.remove()}">`
+               : `<div class="rname">${e.name}</div>`) +
+          `<div class="rdmg">${e.p}</div>`;
+        li.title = `link ${e.link ?? "—"}: ${e.name}${e.combo ? " (COMBO)" : ""} — ${e.p} damage`;
+        if (img) li.dataset.img = img;
+      }
+      seg.appendChild(li);
+    }
+    ch.appendChild(seg);
+  });
+  if (!ch.childNodes.length)
+    ch.innerHTML = '<span class="pill">— no attacks yet — chain closed —</span>';
 
   const zoneCards = (el, arr, zone, chainBadge) => {
     arr.forEach((c, i) => {
       if (c === null) return;
       const combo = comboOk(c, S.last) && CARDS[c].combo;
-      const playable = !S.over && S.ap >= 1 && CARDS[c].power !== null;
+      // legality: explain WHY a card can't be played right now
+      let reason = null;
+      if (S.over) reason = "turn over";
+      else if (S.ap < 1) reason = "no action points";
+      else if (CARDS[c].power !== null) {
+        let eff = effCost(c, combo);
+        if (S.pendingDiscount > 0) eff = Math.max(0, eff - S.pendingDiscount);
+        const pitchAvail = S.hand.reduce(
+          (a, h, j) => (zone === "hand" && j === i) ? a : a + CARDS[h].pitch, 0);
+        if (eff > S.R + pitchAvail)
+          reason = `can't pay: needs ${eff}, have ${S.R}+${pitchAvail} pitch`;
+      }
       const d = cardEl(c, combo ? "⚡ COMBO active" : (chainBadge ? "⏳ this chain" : null));
       if (combo) d.classList.add("comboOn");
-      if (CARDS[c].power === null) {
-        if (S.over || S.ap < 1) d.classList.add("unplayable");
-        else d.onclick = () => playHarmony(i);
-      } else if (playable) d.onclick = () => playAttack(c, zone, i);
-      else d.classList.add("unplayable");
+      if (reason) {
+        d.classList.add("unplayable");
+        d.title += `\n🚫 ${reason}`;
+        const why = document.createElement("div");
+        why.className = "badge why"; why.textContent = `🚫 ${reason}`;
+        d.appendChild(why);
+      } else if (CARDS[c].power === null) {
+        d.onclick = () => playHarmony(i);
+      } else {
+        d.onclick = () => playAttack(c, zone, i);
+      }
       el.appendChild(d);
     });
   };
@@ -492,9 +667,18 @@ function render() {
   zoneCards(bEl, S.banChain, "banc", true);
   if (!bEl.childNodes.length) bEl.innerHTML = '<span class="pill">— empty —</span>';
 
-  const pz = $("pitch"); pz.innerHTML = "";
-  S.pitchz.forEach(c => pz.appendChild(cardEl(c)));
-  if (!S.pitchz.length) pz.innerHTML = '<span class="pill">— empty —</span>';
+  // piles: graveyard + pitch (face = last card in; click to browse)
+  const pileFace = (el, arr) => {
+    const top = arr.length ? CARDS[arr[arr.length - 1]] : null;
+    el.innerHTML = top?.img
+      ? `<img src="${IMG_PRIMARY(top.img)}" loading="lazy"
+           onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(top.img)}'}else{this.remove()}">`
+      : `<div class="cardback empty">${top ? top.name : ""}</div>`;
+  };
+  pileFace($("gyFace"), S.gy);
+  $("gyCount").textContent = S.gy.length;
+  pileFace($("pitchFace"), S.pitchz);
+  $("pitchCount").textContent = S.pitchz.length;
 
   $("log").textContent = S.log.join("\n");
   $("log").scrollTop = 1e9;
@@ -517,6 +701,7 @@ function render() {
 function scenarioEditor() {
   const { bg, m } = modal("Scenario editor", "Configure the starting state, then apply & restart.");
   const sc = structuredClone(SCENARIO);
+  sc.graveyard = sc.graveyard || [];
 
   const row = (label, el) => {
     const r = document.createElement("div"); r.className = "row";
@@ -541,50 +726,150 @@ function scenarioEditor() {
     return i;
   };
 
+  const eqOpts = part => Object.entries(EQUIPMENT[part]).map(([v, e]) => [v, e.name]);
   row("Opponent life", num(sc.opponentLife, 1, 99, v => sc.opponentLife = v));
   row("Record target", num(sc.record ?? 0, 0, 999, v => sc.record = v || null));
-  row("Head", select(Object.entries(EQUIPMENT.head), sc.head, v => sc.head = v));
-  row("Chest", select(Object.entries(EQUIPMENT.chest), sc.chest, v => sc.chest = v));
-  row("Arms", select(Object.entries(EQUIPMENT.arms), sc.arms, v => sc.arms = v));
-  row("Legs", select(Object.entries(EQUIPMENT.legs), sc.legs, v => sc.legs = v));
+  row("Head", select(eqOpts("head"), sc.head, v => sc.head = v));
+  row("Chest", select(eqOpts("chest"), sc.chest, v => sc.chest = v));
+  row("Arms", select(eqOpts("arms"), sc.arms, v => sc.arms = v));
+  row("Legs", select(eqOpts("legs"), sc.legs, v => sc.legs = v));
   row("Kodachis", num(sc.kodachis, 0, 2, v => sc.kodachis = v));
   row("Copies per card", num(sc.copiesPerCard, 1, 3, v => sc.copiesPerCard = v));
   row("Enforce CC banlist", check(sc.enforceBanlist, v => sc.enforceBanlist = v));
   row("Allow unverified cards", check(sc.allowUnverified, v => sc.allowUnverified = v));
 
-  // hand & arsenal pickers
+  // zone pickers, browsing the FULL Katsu pool (generated data).
+  // Explicit add-target — no modifier-key clicking.
   const pickerInfo = document.createElement("p");
   m.appendChild(pickerInfo);
+
+  let addTarget = "hand";
+  const targetRow = document.createElement("div"); targetRow.className = "row";
+  const tLabel = document.createElement("label"); tLabel.textContent = "Add cards to";
+  targetRow.appendChild(tLabel);
+  const tBtns = {};
+  for (const [t, lab] of [["hand", "✋ Hand"], ["arsenal", "🎯 Arsenal"], ["graveyard", "🪦 Graveyard"]]) {
+    const b = document.createElement("button");
+    b.textContent = lab; b.className = "seg";
+    b.onclick = () => {
+      addTarget = t;
+      for (const k in tBtns) tBtns[k].classList.toggle("active", k === addTarget);
+    };
+    tBtns[t] = b; targetRow.appendChild(b);
+  }
+  tBtns.hand.classList.add("active");
+  m.appendChild(targetRow);
+
+  const zoneLists = document.createElement("div"); zoneLists.className = "zonelists";
+  m.appendChild(zoneLists);
+
+  const controls = document.createElement("div"); controls.className = "row";
+  const search = document.createElement("input");
+  search.type = "text"; search.placeholder = "🔎 search the full pool…";
+  const classSel = document.createElement("select");
+  for (const [v, t] of [["all", "Ninja + Generic"], ["Ninja", "Ninja only"], ["Generic", "Generic only"]]) {
+    const o = document.createElement("option"); o.value = v; o.textContent = t; classSel.appendChild(o);
+  }
+  const implLab = document.createElement("label");
+  const implChk = document.createElement("input"); implChk.type = "checkbox"; implChk.checked = true;
+  implLab.append(implChk, " playable only");
+  const poolCount = document.createElement("span"); poolCount.className = "pill";
+  controls.append(search, classSel, implLab, poolCount);
+  m.appendChild(controls);
   const gallery = document.createElement("div"); gallery.className = "cards";
-  const refresh = () => {
-    pickerInfo.innerHTML = `<b>Hand (${sc.hand.length}/4):</b> ${sc.hand.map(c => CARDS[c].name).join(", ") || "—"}
-      · <b>Arsenal:</b> ${sc.arsenal ? CARDS[sc.arsenal].name : "—"}
-      <br>Click a card to add to hand; Shift+click sets the arsenal; click hand entry below to remove.`;
+  m.appendChild(gallery);
+
+  // card element for pool entries without encoded rules (browsable, not playable)
+  const poolEl = (p) => {
+    const d = document.createElement("div");
+    d.className = `card p${p.pitch ?? 0} unplayable`;
+    if (p.img) d.dataset.img = p.img;
+    d.title = `${p.name} — ${p.typeText}\n${p.text}` +
+      (p.ccBanned ? "\n⛔ banned in CC" : "") +
+      "\n🔒 rules not encoded yet — not playable (contributions welcome!)";
+    let inner = `<div class="stripe"></div>
+      <div class="fb">
+        <div class="top"><span>⛁${p.cost ?? "—"}</span><span>↺${p.pitch ?? "—"}</span></div>
+        <div class="name">${p.name}</div>
+        <div class="text">${p.text.slice(0, 120)}</div>
+        <div class="pw">${p.power === null ? "—" : "⚔ " + p.power}</div>
+      </div>`;
+    if (p.img) {
+      const fb = IMG_FALLBACK(p.img);
+      inner += `<img src="${IMG_PRIMARY(p.img)}" loading="lazy"
+        onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fb}'}else{this.remove()}">`;
+    }
+    inner += `<div class="badge">${p.ccBanned ? "⛔ banned · " : ""}🔒 rules TBD</div>`;
+    d.innerHTML = inner;
+    return d;
+  };
+
+  const renderGallery = () => {
+    const q = search.value.trim().toLowerCase();
+    const cls = classSel.value;
+    const list = POOL.filter(p =>
+      (!q || p.name.toLowerCase().includes(q) || p.text.toLowerCase().includes(q)) &&
+      (cls === "all" || p.types.includes(cls)) &&
+      (!implChk.checked || p.code));
+    poolCount.textContent = `${list.length} cards`;
     gallery.innerHTML = "";
-    for (const code of Object.keys(CARDS)) {
-      const el = cardEl(code);
-      el.onclick = (ev) => {
-        if (ev.shiftKey) sc.arsenal = code;
-        else if (sc.hand.length < 4) sc.hand.push(code);
-        refresh();
-      };
+    for (const p of list.slice(0, 72)) {
+      let el;
+      if (p.code) {
+        el = cardEl(p.code);
+        el.onclick = () => {
+          if (addTarget === "arsenal") sc.arsenal = p.code;
+          else if (addTarget === "graveyard") { if (sc.graveyard.length < 15) sc.graveyard.push(p.code); }
+          else if (sc.hand.length < 4) sc.hand.push(p.code);
+          refresh();
+        };
+      } else el = poolEl(p);
       gallery.appendChild(el);
     }
-    handList.innerHTML = "";
-    sc.hand.forEach((c, i) => {
-      const b = document.createElement("button");
-      b.textContent = `✕ ${CARDS[c].name} (${["", "r", "y", "b"][CARDS[c].pitch]})`;
-      b.onclick = () => { sc.hand.splice(i, 1); refresh(); };
-      handList.appendChild(b);
-    });
-    const clearArs = document.createElement("button");
-    clearArs.textContent = "✕ clear arsenal";
-    clearArs.onclick = () => { sc.arsenal = null; refresh(); };
-    handList.appendChild(clearArs);
+    if (list.length > 72) {
+      const more = document.createElement("span"); more.className = "pill";
+      more.textContent = `… ${list.length - 72} more — refine the search`;
+      gallery.appendChild(more);
+    }
   };
-  const handList = document.createElement("div"); handList.className = "row";
-  m.appendChild(handList);
-  m.appendChild(gallery);
+  search.oninput = renderGallery;
+  classSel.onchange = renderGallery;
+  implChk.onchange = renderGallery;
+
+  const refresh = () => {
+    // copy-budget sanity: hand + arsenal + graveyard share the per-card limit
+    const counts = {};
+    for (const c of [...sc.hand, ...(sc.arsenal ? [sc.arsenal] : []), ...sc.graveyard])
+      counts[c] = (counts[c] || 0) + 1;
+    const over = Object.keys(counts).filter(c => counts[c] > (sc.copiesPerCard ?? 3));
+    pickerInfo.innerHTML =
+      `Pick a target zone, then click cards in the gallery to add them.
+       Click an entry below to remove it. The graveyard is what Bonds of
+       Ancestry / Lord of Wind can use — it counts against the copy budget.` +
+      (over.length ? `<br><b class="warntext">⚠ over the ${sc.copiesPerCard ?? 3}-copy budget:
+        ${over.map(c => CARDS[c].name).join(", ")}</b>` : "");
+    zoneLists.innerHTML = "";
+    const group = (label, items, removeAt) => {
+      const wrap = document.createElement("div"); wrap.className = "zonegroup";
+      const l = document.createElement("b"); l.textContent = label; wrap.appendChild(l);
+      items.forEach((c, i) => {
+        const b = document.createElement("button");
+        b.textContent = `${CARDS[c].name} (${["", "r", "y", "b"][CARDS[c].pitch]}) ✕`;
+        b.title = "Click to remove";
+        b.onclick = () => { removeAt(i); refresh(); };
+        wrap.appendChild(b);
+      });
+      if (!items.length) {
+        const e = document.createElement("span"); e.className = "pill";
+        e.textContent = "empty"; wrap.appendChild(e);
+      }
+      zoneLists.appendChild(wrap);
+    };
+    group(`✋ Hand ${sc.hand.length}/4`, sc.hand, i => sc.hand.splice(i, 1));
+    group("🎯 Arsenal", sc.arsenal ? [sc.arsenal] : [], () => { sc.arsenal = null; });
+    group(`🪦 Graveyard (${sc.graveyard.length})`, sc.graveyard, i => sc.graveyard.splice(i, 1));
+    renderGallery();
+  };
   refresh();
 
   // advanced JSON
@@ -600,7 +885,7 @@ function scenarioEditor() {
   ok.onclick = () => {
     try {
       const final = det.open ? JSON.parse(ta.value) : sc;
-      SCENARIO = final; bg.remove(); HIST = []; S = newState(); render();
+      SCENARIO = final; bg.remove(); HIST = []; FUT = []; S = newState(); render();
     } catch (e) { alert("Invalid JSON: " + e.message); }
   };
   const ca = document.createElement("button"); ca.textContent = "Cancel"; ca.style.marginLeft = "8px";
@@ -609,14 +894,131 @@ function scenarioEditor() {
   m.appendChild(ok); m.appendChild(ca);
 }
 
+/* ------------------------------------------------------------ piles */
+function browsePile(title, arr, note) {
+  const { bg, m } = modal(title, note);
+  const cs = document.createElement("div"); cs.className = "cards";
+  arr.forEach(c => cs.appendChild(cardEl(c)));
+  if (!arr.length) {
+    const p = document.createElement("p"); p.textContent = "— empty —";
+    m.appendChild(p);
+  }
+  m.appendChild(cs);
+  const b = document.createElement("button"); b.textContent = "Close";
+  b.onclick = () => bg.remove();
+  m.appendChild(b);
+}
+
+/* ------------------------------------------------------------ onboarding */
+function helpModal() {
+  const { bg, m } = modal("How to play", "");
+  m.innerHTML = `<h3>🥷 How to play</h3>
+    <ul class="help">
+      <li><b>Goal:</b> deal as much damage as possible in ONE turn. Beat the
+          <b>par</b> — the best line the optimizer has found.</li>
+      <li>All attacks hit, the opponent never blocks, and <b>you choose what's on
+          top of your deck</b> (a stacked-deck assumption, justified by Rushing River).</li>
+      <li><b>Click a card</b> to play it. Cards glowing <b>gold</b> have their
+          combo active right now (it depends on the last attack's NAME).</li>
+      <li>Greyed-out cards show <b>why</b> they can't be played (no action
+          points, can't pay…). Hover any card for full rules text.</li>
+      <li>Paying costs: pick cards to <b>pitch</b> in the payment dialog —
+          excess resources float and stay available.</li>
+      <li>Non-attack actions (Ancestral Harmony, Cross Strap) <b>close the
+          combat chain</b> — combos and Bonds fetches don't survive that, and
+          the chain's attack cards go to the <b>graveyard</b>.</li>
+      <li>The <b>graveyard is real</b>: Bonds of Ancestry can only banish what
+          is actually there (pre-stocked by the scenario, Katsu discards, or
+          earlier closed chains). Cards on the OPEN chain aren't in it yet.</li>
+      <li>The board reads like a playmat: equipment on the left (click Strap /
+          Tunic / Kodachi to use them), the chain on the field, <b>deck /
+          graveyard / pitch piles</b> on the right — click a pile to browse it.</li>
+      <li><b>Undo/redo anything</b>: ↩/↪ buttons, Ctrl+Z / Ctrl+Y. Keyboard:
+          <b>R</b> restart · <b>S</b> scenario editor · <b>L</b> log ·
+          <b>?</b> this help. 🎨 switches the theme.</li>
+    </ul>`;
+  const b = document.createElement("button"); b.className = "primary";
+  b.textContent = "Got it — let's play";
+  b.onclick = () => { localStorage.setItem("fpl_onboarded", "1"); bg.remove(); };
+  m.appendChild(b);
+}
+
 /* ------------------------------------------------------------ boot */
-export function boot() {
-  $("btnReset").onclick = () => { HIST = []; S = newState(); render(); };
-  $("btnUndo").onclick = () => { if (HIST.length) { S = HIST.pop(); render(); } };
-  $("btnScenario").onclick = scenarioEditor;
-  document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.key === "z") { e.preventDefault(); $("btnUndo").click(); }
+function bindPeek() {
+  const peek = $("peek");
+  const img = peek.querySelector("img");
+  img.onerror = () => {
+    if (!img.dataset.fb && img.dataset.id) { img.dataset.fb = 1; img.src = IMG_FALLBACK(img.dataset.id); }
+    else peek.style.display = "none";
+  };
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest?.("[data-img]");
+    if (!el) return;
+    img.dataset.fb = ""; img.dataset.id = el.dataset.img;
+    img.src = IMG_PRIMARY(el.dataset.img);
+    peek.style.display = "block";
+    // show on the side away from the cursor
+    const left = e.clientX > innerWidth / 2;
+    peek.style.left = left ? "16px" : "auto";
+    peek.style.right = left ? "auto" : "16px";
   });
+  document.addEventListener("mouseout", (e) => {
+    if (e.target.closest?.("[data-img]")) $("peek").style.display = "none";
+  });
+}
+
+export async function boot() {
+  try {
+    SCENARIO = await loadScenario();
+  } catch (e) {
+    console.error(e);
+    alert(`Could not load the requested scenario (${e.message}) — using the default.`);
+    SCENARIO = structuredClone(DEFAULT_SCENARIO);
+  }
+  $("btnReset").onclick = restart;
+  $("btnUndo").onclick = undo;
+  $("btnRedo").onclick = redo;
+  $("btnScenario").onclick = scenarioEditor;
+  $("btnHelp").onclick = helpModal;
+  $("btnCopyLog").onclick = (e) => {
+    navigator.clipboard?.writeText(S.log.join("\n"));
+    e.target.textContent = "✓ copied";
+    setTimeout(() => { e.target.textContent = "📋 copy"; }, 1200);
+  };
+  // piles, log drawer, theme (specs 004/005)
+  $("gyPile").onclick = () =>
+    browsePile(`Graveyard (${S.gy.length})`, S.gy,
+      "Bonds of Ancestry banishes combo cards from here; Lord of Wind shuffles S/W/Mug from here.");
+  $("pitchPile").onclick = () =>
+    browsePile(`Pitch zone (${S.pitchz.length})`, S.pitchz,
+      "Pitched this turn (returns to the deck at end of turn — NOT the graveyard).");
+  $("btnLog").onclick = () => $("logDrawer").classList.toggle("open");
+  $("btnCloseLog").onclick = () => $("logDrawer").classList.remove("open");
+  document.body.dataset.theme =
+    localStorage.getItem("fpl_theme") || SCENARIO.theme || "ninja";
+  $("btnTheme").onclick = () => {
+    const next = document.body.dataset.theme === "ninja" ? "base" : "ninja";
+    document.body.dataset.theme = next;
+    localStorage.setItem("fpl_theme", next);
+  };
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.tagName;
+    if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+    if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+    if ((e.ctrlKey && e.key.toLowerCase() === "y") ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "z")) { e.preventDefault(); redo(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const modalOpen = modalRoot.childElementCount > 0;
+    if (e.key === "?") { e.preventDefault(); helpModal(); return; }
+    if (modalOpen) return; // modals may be mandatory choices — never force-close
+    if (e.key.toLowerCase() === "r") restart();
+    if (e.key.toLowerCase() === "s") scenarioEditor();
+    if (e.key.toLowerCase() === "l") $("logDrawer").classList.toggle("open");
+  });
+  bindPeek();
   S = newState();
   render();
+  // ?nohelp=1 skips first-visit onboarding (screenshots / automated checks)
+  if (!localStorage.getItem("fpl_onboarded") &&
+      !new URLSearchParams(location.search).has("nohelp")) helpModal();
 }

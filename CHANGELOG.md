@@ -1,5 +1,108 @@
 # Changelog
 
+## v0.3.0-alpha — 2026-06-12
+
+### Playmat board (spec 004) + Ninja theme (spec 005) + editor revamp
+
+- **Playmat layout**: the dashboard became a tabletop board — equipment
+  column with real card art (clickable Strap/Tunic/Kodachi slots), the combat
+  chain as overlapping cards on a mat-style field with HUD strip (AP,
+  resources, harmony, link, last attack), deck/graveyard/pitch as piles with
+  counters and click-to-browse modals, hand along the bottom edge, log in a
+  slide-out drawer (L). Verified by headless-browser screenshot.
+- **Theme system**: every color/effect now reads from CSS tokens under
+  `body[data-theme]`. **Ninja theme** (ink-dark blues/charcoal, crimson
+  accent, gold combo glow, mist-gradient mat) is the default for the Katsu
+  scenario via the new scenario `theme` field; 🎨 toggles base/ninja and the
+  choice persists. Adding a theme is CSS-only.
+- **Scenario editor**: explicit "Add cards to: Hand / Arsenal / Graveyard"
+  target selector replaces Shift/Alt-clicking; per-zone chip lists with
+  one-click removal; warns when hand+arsenal+graveyard exceed the copy
+  budget. `?nohelp=1` skips onboarding (for screenshots/automation).
+- Equipment data: `EQUIPMENT` entries now carry printing IDs for art
+  (WTR079/EVR037/WTR150/WTR152/UPR158/CRU053, Kodachi CRU048).
+- Layout fix after first playtest feedback: equipment is a compact
+  **paper-doll grid** (head / weapon+chest+arms / legs — 3 rows, details in
+  tooltip + hover peek instead of giant labels; Kodachi count and used-✕ as
+  overlays), and the **hand is a sticky bottom bar** — always visible, no
+  scrolling, even in short windows (verified at 1680×780).
+- **Official-playmat layout (spec 004 v2)**, from LSS mat references: the
+  board is ONE textured mat (CSS-only leather/ink, vignette, hairline gold
+  zone frames, serif letterpress zone names) with the **COMBAT CHAIN band
+  across the top** behind faded mat lettering; **hero card (Katsu WTR076)
+  front and center with one Kodachi on each side** — each its own
+  once-per-turn attack, glowing when ready, ✕ when spent; equipment doll
+  left (head / chest+arms / legs); **graveyard, pitch+deck, banished framed
+  on the right** — banished holds the playable fetches, so realism and
+  utility share the zone. HUD + opponent merged into one strip above the mat
+  (par spoiler is a dropdown there). New `HERO` entry in cards.js.
+
+### Explicit graveyard (spec 003) + playmat/theming specs
+
+- **The graveyard is now a real zone** in both engines and the replay
+  validator: scenarios pre-stock it (`"graveyard": [...]`, counts against the
+  3-copy budget), Katsu discards go there, Harmony goes there on resolution,
+  and the chain's attack action cards go there **when the chain closes** — so
+  a Gustwave played on the open chain is NOT Bonds fodder yet.
+- **Bonds of Ancestry** now banishes only combo cards actually in the
+  graveyard (fetch still searches the deck for the same name). **Lord of
+  Wind**'s X caps at S/W/Mug cards really in the graveyard and shuffles them
+  back into the deck budget. The optimizer's hardcoded trigger list was
+  replaced by graveyard-derived options (smaller AND correct).
+- Default scenario pre-stocks `GSW_r, TPG_y, RT_b, RR_r, FFist_y` — chosen so
+  the existing golden lines stay legal: **all goldens still pass** (96, 104).
+- UI: graveyard panel with count, editor pre-stocks via Alt+click, onboarding
+  explains the zone flow.
+- New specs: **004 playmat layout** (tabletop board, Talishar-style zone
+  positions, chain as real cards on the field) and **005 theme system**
+  (class/archetype skins via CSS tokens, Ninja theme first) — implementation
+  next.
+
+- **Rules fixes** (found by checking every encoded card against the canonical
+  DB via the new pipeline; all three were optimizer-side errors):
+  - Tempest Palm Gustwave is YELLOW (pitch 2) — `TPG_r` → `TPG_y`.
+  - Break Tide costs 0 (was 1 in the optimizer) — it's much better than the
+    old searches assumed.
+  - Cross Strap's −2 is consumed by the NEXT attack action card played, even
+    a 0-cost one (the optimizer let it float past 0-cost attacks). This
+    **invalidated the 89 line** (it discounted Surging Strike two attacks
+    after activation).
+- **Record arms race, resolved at 104**: under corrected rules the optimizer
+  first reached only 90 — then **Guilherme played a 96 in the UI** (triple
+  Bonds fetch chain into 3x Flood → Break Tide → Retrace finisher), exposing
+  holes in the search: Break Tide's on-hit banish wasn't implemented at all,
+  and Bonds couldn't fetch Rushing River. With those generators widened, the
+  optimizer answered with **104** — Retrace renamed to "Surging Strike"
+  re-arms a second Whelming combo, then the same Flood/Break Tide engine plus
+  a Fluster Fist finisher. Both lines are goldens:
+  `tests/replays/golden-96.json` (human), `golden-104.json` (record/par).
+- **Replay harness**: `python katsu_sim.py replay [files]` steps golden-line
+  JSONs (every choice explicit) through the rules and asserts the total —
+  first real cross-engine validation (UI play ↔ Python rules).
+- **UI/UX batch**: combat-chain rail (art chips, link numbers, damage, combo
+  glow, dimmed closed segments), end-of-turn screen (verdict vs. par,
+  copyable result+log), redo + undoable restart, why-unplayable badges,
+  hover zoom, onboarding modal, keyboard shortcuts (R/S/?, Ctrl+Z/Y),
+  log copy, Escape-proof mandatory choice modals.
+- **Generated card pool**: `tools/build-cards.mjs` → `src/data/pool.js` —
+  896 CC cards Katsu can run (311 Ninja, 585 Generic, banlist flags) from the
+  local snapshot; scenario editor now has search/class/playable-only filters
+  over the whole pool, with rules-not-encoded cards visible but gated.
+- **Scenarios as JSON**: `/scenarios/*.json`, loadable via `?scenario=<name|url>`.
+- Card-data workflow (docs/CARD-DATA.md): local snapshot `data/card-db.json`
+  (gitignored, ~20 MB; committed metadata in `card-db.meta.json`) refreshed
+  via `tools/fetch-cards.mjs`; offline lookup CLI `tools/card.mjs` for card
+  text/printings/legality. Sources documented: the-fab-cube JSON (primary;
+  no OMN yet), official CardVault API `api.cardvault.fabtcg.com` (secondary,
+  for preview cards — works without auth; the HTML site blocks bots), LSS
+  CDN + Talishar for images. fabdb.net dead, cards.fabtcg.com replaced.
+- Roadmap revamp: v0.3 is now UI/UX-focused (combat-chain rail, action log,
+  pitch UX, legality affordances, onboarding) + full Katsu CC pool including
+  Omens of the Third Age (OMN) Ninja cards; v0.4 generalizes the engine into
+  a hero-agnostic simulator core; after that the roadmap splits into Track S
+  (simulator & optimizer, continuous) and Track P (puzzle product). v1.0 is
+  framed as the open-source release.
+
 ## v0.2.1 — 2026-06-11
 
 - Rules fix: **Bonds of Ancestry fetches are chain-scoped** ("you may play it

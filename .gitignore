@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 fabcards.json
+data/card-db.json
 api_test.json
 replay90.txt
 katsu_*.txt

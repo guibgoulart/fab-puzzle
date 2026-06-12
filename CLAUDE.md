@@ -15,7 +15,7 @@ computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
 - **All code, docs, commits in English.**
 - **Rules parity is sacred**: `src/engine.js` and `katsu_sim.py` implement the
   same game rules. Any rules change must land in BOTH, and golden-line replays
-  (71/79/89) must still validate.
+  must still pass: `python katsu_sim.py replay` (steps `tests/replays/*.json`).
 - **Verify card text against the canonical DB** before encoding it:
   the-fab-cube/flesh-and-blood-cards JSON. Do not trust memory or store pages.
   Known traps: Bonds of Ancestry's search trigger is combo-gated AND its fetch
@@ -25,12 +25,19 @@ computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
   since 2024-07-08. Become the Bottle (PEN037) is a JP promo, unverified —
   keep both behind scenario flags.
 
-## Data sources (verified, stable)
+## Card data (see docs/CARD-DATA.md — read it before touching cards)
 
-- Card data: `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/develop/json/english/card.json`
-- Images (official LSS CDN, complete): `https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/<PRINTING_ID>.webp`
-- Images (fallback): `https://images.talishar.net/public/cardimages/english/<ID>.webp`
-- fabrary.net and cardvault.fabtcg.com block bots — don't fetch them directly.
+- **Local-first**: query the committed-workflow snapshot with
+  `node tools/card.mjs <name|--id ID|--set CODE>` — never fetch card.json ad
+  hoc and never read `data/card-db.json` (20 MB) into context.
+- Refresh only on set release / banlist change: `node tools/fetch-cards.mjs`
+  (commits `data/card-db.meta.json`; the DB itself is gitignored).
+- Preview-season cards not yet in fab-cube (e.g. OMN): official CardVault API
+  `api.cardvault.fabtcg.com/carddb/api/v1/advanced-search/?q=<query>` (the
+  HTML site blocks bots, the API doesn't) — encode behind `unverified` flag.
+- Images: `https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/<PRINTING_ID>.webp`
+  (official), `https://images.talishar.net/public/cardimages/english/<ID>.webp`
+  (fallback). fabrary.net blocks bots; fabdb.net is dead.
 
 ## Layout
 
@@ -41,7 +48,19 @@ computes scenario records. Owner: Guilherme (gui.bgoulart@gmail.com).
 
 ## Current state (keep updated)
 
-- Scenario record: **89 damage** (line in `src/scenario.js` solution field).
+- Scenario record: **104 damage** (optimizer with widened generators, after a
+  human 96 beat its first 90 — both validated in `tests/replays/`).
   Searches are capped (~4M nodes/start), so records are floors, not proofs.
-- v0.2 done; next up: v0.3 (data-generated card pool, explicit deck zones,
-  golden-line tests). See docs/ROADMAP.md.
+- 2026-06-11 rules fixes (both engines): TPG is yellow (`TPG_y`), Break Tide
+  costs 0, Cross Strap −2 is consumed by the next attack action even at
+  cost 0 (this killed the old 89 line).
+- v0.3 mostly shipped: UI/UX batch, generated pool (`src/data/pool.js`, 896
+  cards, regen via `node tools/build-cards.mjs`), `/scenarios` + URL param,
+  Python replay harness, **explicit graveyard zone (spec 003)** — Bonds/Lord
+  read the real GY; chain dumps to GY on close; scenarios pre-stock it.
+  Playmat board (spec 004) + theme system w/ Ninja default (spec 005) +
+  editor zone-target revamp shipped 2026-06-12 (static render verified via
+  headless Edge screenshot — `?nohelp=1` skips onboarding for automation).
+  Open: manual play-through QA of the playmat, chain-close animation, JS
+  replayer (needs headless game-core extraction from ui.js — first step of
+  v0.4); OMN ingestion; touch/keyboard play pass. See docs/ROADMAP.md.
