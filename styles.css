@@ -166,6 +166,8 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .die .ic { width: 17px; height: 17px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
 .die b { font-weight: 800; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
+/* go-again is a square die face (no number), like the real green die */
+.die--goagain { aspect-ratio: 1; padding: 0; overflow: hidden; }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
 .die.big { height: 46px; padding: 0 13px; font-size: 21px; border-radius: 11px; }
 .die.big .ic { width: 32px; height: 32px; }
@@ -173,7 +175,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .die.mini .ic { width: 14px; height: 14px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */
 .die .gatext {
-  font-size: .58em; line-height: 1.05; letter-spacing: .4px;
+  font-size: .46em; line-height: 1.02; letter-spacing: 0;
   text-align: center; font-weight: 800; text-transform: uppercase;
 }
 
@@ -408,8 +410,11 @@ header .spacer, .topstrip .spacer { flex: 1; }
   position: absolute; top: 0; left: 0; z-index: 1; background: rgba(10, 10, 16, .85);
   color: var(--dim); font-size: 10px; padding: 1px 5px; border-radius: 0 0 5px 0;
 }
-.raillink .rdmg { position: absolute; bottom: 4px; right: 4px; z-index: 1; }
-.raillink .rga { position: absolute; bottom: 4px; left: 4px; z-index: 1; }
+/* damage + go-again dice grouped at the bottom-right of a chain card */
+.raillink .rdice {
+  position: absolute; bottom: 4px; right: 4px; z-index: 1;
+  display: flex; gap: 3px; align-items: flex-end;
+}
 
 /* ============================== chrome ============================== */
 .banner {

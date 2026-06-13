@@ -656,8 +656,10 @@ function render() {
           (img ? `<img src="${IMG_PRIMARY(img)}" loading="lazy"
                    onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(img)}'}else{this.remove()}">`
                : `<div class="rname">${e.name}</div>`) +
-          die("power", e.p, "mini rdmg", `${e.p} damage`) +
-          (e.ga ? die("goagain", null, "mini rga", "go again") : "");
+          `<div class="rdice">` +
+            (e.ga ? die("goagain", null, "mini", "go again") : "") +
+            die("power", e.p, "mini", `${e.p} damage`) +
+          `</div>`;
         li.title = `link ${e.link ?? "—"}: ${e.name}${e.combo ? " (COMBO)" : ""} — ${e.p} damage` +
           (e.ga ? " — go again" : "");
         if (img) li.dataset.img = img;
