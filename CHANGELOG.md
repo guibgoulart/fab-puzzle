@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.3-alpha — 2026-06-12 — readable cards, official power nib, framed mat
+
+- **Cards grew to 152px** (from 118px) everywhere — card text is readable
+  in place; side mat columns now derive from `--matcard-w` via `calc()`.
+- **Power icon redrawn** as the official pen-nib arrowhead (slit blade,
+  notched tail) instead of the generic dart.
+- **Dice bigger** (HUD 46px, chain 30px) and the go-again die now reads
+  **"GO AGAIN"** stacked, like the real green die.
+- **The mat is framed like a card border**: inline-SVG `border-image` with
+  lacquered rings, crimson inlay, gold hairline, katana corner ornaments
+  and shuriken studs at the edge midpoints.
+
 ## v0.3.2-alpha — 2026-06-12 — menu, peekable choices, boots choice
 
 - Name settled: **The Floating Dojo** (was briefly "The Dojo").

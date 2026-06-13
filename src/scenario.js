@@ -43,7 +43,7 @@ export const DEFAULT_HINT =
   "find the maximum-damage line · all attacks hit · you choose the top of your deck";
 
 export const DEFAULT_SCENARIO = {
-  name: "Perfect hand vs. passive opponent",
+  name: "Perfect hand vs. no blocks",
   description: "Full Katsu pool through The Hunted / Rosetta / Super Slam. " +
     "All attacks hit, opponent never blocks, you choose what's on top of your deck " +
     "(justified in-game by Rushing River's stacking).",

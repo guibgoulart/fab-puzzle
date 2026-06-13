@@ -24,8 +24,8 @@ body[data-theme="base"] {
   --fs-xs: 11px; --fs-s: 12px; --fs-m: 13px; --fs-l: 15px; --fs-xl: 18px;
   --radius: 10px;
   --serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  /* uniform mat-card width: hero, kodachis and equipment all match (spec 006) */
-  --matcard-w: 118px;
+  /* uniform card width EVERYWHERE — big enough to read card text (spec 006) */
+  --matcard-w: 152px;
 }
 
 /* Ninja (Katsu): ink-dark blues/charcoal, crimson accent, gold combo glow,
@@ -155,26 +155,56 @@ header .spacer, .topstrip .spacer { flex: 1; }
 /* dice (spec 006): pseudo-3D faces; the table in icons.js picks glyph+color */
 .die {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  height: 30px; min-width: 30px; padding: 0 7px; border-radius: 8px;
-  font-weight: 800; color: #fff; font-size: var(--fs-m); white-space: nowrap;
+  height: 36px; min-width: 36px; padding: 0 8px; border-radius: 9px;
+  font-weight: 800; color: #fff; font-size: var(--fs-l); white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
     inset 0 2px 3px rgba(255, 255, 255, .35),
     inset 0 -3px 4px rgba(0, 0, 0, .45),
     1px 2px 5px rgba(0, 0, 0, .5);
 }
-.die .ic { width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.die .ic { width: 17px; height: 17px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
 .die b { font-weight: 800; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
-.die.big { height: 38px; padding: 0 11px; font-size: 17px; border-radius: 10px; }
-.die.big .ic { width: 17px; height: 17px; }
-.die.mini { height: 22px; min-width: 22px; padding: 0 5px; font-size: var(--fs-xs); border-radius: 6px; gap: 2px; }
-.die.mini .ic { width: 11px; height: 11px; }
+.die.big { height: 46px; padding: 0 13px; font-size: 21px; border-radius: 11px; }
+.die.big .ic { width: 21px; height: 21px; }
+.die.mini { height: 30px; min-width: 30px; padding: 0 6px; font-size: var(--fs-m); border-radius: 7px; gap: 3px; }
+.die.mini .ic { width: 14px; height: 14px; }
+/* the go-again die face reads "GO AGAIN", stacked like the real die */
+.die .gatext {
+  font-size: .58em; line-height: 1.05; letter-spacing: .4px;
+  text-align: center; font-weight: 800; text-transform: uppercase;
+}
 
-/* ============================== the mat (spec 004 v2) ============================== */
+/* ============================== the mat (spec 004 v2) ==============================
+   Framed like a card border: lacquered rings, katana corners, shuriken studs
+   (inline SVG border-image, spec 006 v0.3.3). */
 .mat {
-  margin: 12px 16px; border: 2px solid var(--mat-edge); border-radius: 18px;
+  margin: 12px 16px; border-radius: 8px;
+  border: 30px solid transparent;
+  border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'>\
+<defs><g id='c'>\
+<path d='M3.5 52 V9 Q3.5 3.5 9 3.5 H52' fill='none' stroke='%231d1216' stroke-width='7'/>\
+<path d='M10 49 V10 H49' fill='none' stroke='%23c03434' stroke-width='3.4'/>\
+<path d='M15.5 45 V15.5 H45' fill='none' stroke='%23bf9a55' stroke-width='1.6'/>\
+<path d='M38 10 L14 34 L10 42 L18 38 L42 14 Z' fill='%23e9ddc2' stroke='%231d1216' stroke-width='1.2'/>\
+<rect x='36' y='6' width='9.4' height='9.4' rx='1.2' transform='rotate(45 40.7 10.7)' fill='%23120d10'/>\
+<path d='M44.5 7 L52 -0.5' stroke='%237a5c3e' stroke-width='5'/>\
+<path d='M26 16 L30 24 L26 32 L22 24 Z' fill='%23c03434' stroke='%23120d10' stroke-width='1'/>\
+</g></defs>\
+<rect x='3.5' y='3.5' width='153' height='153' fill='none' stroke='%231d1216' stroke-width='7'/>\
+<rect x='10' y='10' width='140' height='140' fill='none' stroke='%23c03434' stroke-width='3.4'/>\
+<rect x='15.5' y='15.5' width='129' height='129' fill='none' stroke='%23bf9a55' stroke-width='1.6'/>\
+<use href='%23c'/>\
+<use href='%23c' transform='translate(160 0) scale(-1 1)'/>\
+<use href='%23c' transform='translate(0 160) scale(1 -1)'/>\
+<use href='%23c' transform='translate(160 160) scale(-1 -1)'/>\
+<path d='M80 4.5 L86.5 11.5 L80 18.5 L73.5 11.5 Z' fill='%23c03434' stroke='%23120d10' stroke-width='1'/>\
+<path d='M80 141.5 L86.5 148.5 L80 155.5 L73.5 148.5 Z' fill='%23c03434' stroke='%23120d10' stroke-width='1'/>\
+<path d='M4.5 80 L11.5 73.5 L18.5 80 L11.5 86.5 Z' fill='%23c03434' stroke='%23120d10' stroke-width='1'/>\
+<path d='M141.5 80 L148.5 73.5 L155.5 80 L148.5 86.5 Z' fill='%23c03434' stroke='%23120d10' stroke-width='1'/>\
+</svg>") 50 / 30px round;
   background: var(--mat-surface);
   box-shadow: inset 0 0 90px rgba(0, 0, 0, .55), 0 12px 40px rgba(0, 0, 0, .55);
   overflow: hidden;
@@ -196,7 +226,8 @@ header .spacer, .topstrip .spacer { flex: 1; }
 /* mat body: equipment | hero center | piles */
 .matbody {
   display: grid; gap: 18px; padding: 16px 20px 18px;
-  grid-template-columns: 290px minmax(0, 1fr) 310px;
+  /* side columns derive from the card size: 2 cards + gaps/frames */
+  grid-template-columns: calc(var(--matcard-w) * 2 + 26px) minmax(0, 1fr) calc(var(--matcard-w) * 2 + 62px);
   align-items: start;
 }
 
@@ -479,13 +510,13 @@ ul.help b { color: var(--accent); }
 
 /* ============================== small screens ============================== */
 @media (max-width: 1100px) {
-  body { --matcard-w: 94px; }
-  .matbody { grid-template-columns: 230px minmax(0, 1fr); }
+  body { --matcard-w: 116px; }
+  .matbody { grid-template-columns: calc(var(--matcard-w) * 2 + 26px) minmax(0, 1fr); }
   .pilescol { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
-  .pilescol .matzone { flex: 1 1 140px; }
+  .pilescol .matzone { flex: 1 1 160px; }
 }
 @media (max-width: 760px) {
-  body { --matcard-w: 84px; }
+  body { --matcard-w: 96px; }
   .hide-s { display: none; }
   .matbody { grid-template-columns: 1fr; }
   .herorow { gap: 10px; }
