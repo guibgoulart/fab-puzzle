@@ -690,11 +690,9 @@ function render() {
       const d = cardEl(c, combo ? `${icon("bolt")} COMBO active` : (chainBadge ? `${icon("hourglass")} this chain` : null));
       if (combo) d.classList.add("comboOn");
       if (reason) {
+        // disabled: just grey it out — the reason stays in the tooltip
         d.classList.add("unplayable");
         d.title += `\nBLOCKED: ${reason}`;
-        const why = document.createElement("div");
-        why.className = "badge why"; why.innerHTML = `${icon("ban")} ${reason}`;
-        d.appendChild(why);
       } else if (CARDS[c].power === null) {
         d.onclick = () => playHarmony(i);
       } else {
@@ -834,8 +832,12 @@ function scenarioEditor() {
   const implLab = document.createElement("label");
   const implChk = document.createElement("input"); implChk.type = "checkbox"; implChk.checked = true;
   implLab.append(implChk, " playable only");
+  const bannedLab = document.createElement("label");
+  const bannedChk = document.createElement("input"); bannedChk.type = "checkbox"; bannedChk.checked = false;
+  bannedLab.append(bannedChk, " banned cards");
+  bannedLab.title = "CC-banned cards are hidden by default — toggle to browse them";
   const poolCount = document.createElement("span"); poolCount.className = "pill";
-  controls.append(search, classSel, implLab, poolCount);
+  controls.append(search, classSel, implLab, bannedLab, poolCount);
   m.appendChild(controls);
   const gallery = document.createElement("div"); gallery.className = "cards";
   m.appendChild(gallery);
@@ -871,7 +873,9 @@ function scenarioEditor() {
     const list = POOL.filter(p =>
       (!q || p.name.toLowerCase().includes(q) || p.text.toLowerCase().includes(q)) &&
       (cls === "all" || p.types.includes(cls)) &&
-      (!implChk.checked || p.code));
+      (!implChk.checked || p.code) &&
+      // banned cards live in their own toggle, hidden from the normal pool
+      (bannedChk.checked ? p.ccBanned : !p.ccBanned));
     poolCount.textContent = `${list.length} cards`;
     gallery.innerHTML = "";
     for (const p of list.slice(0, 72)) {
@@ -896,6 +900,7 @@ function scenarioEditor() {
   search.oninput = renderGallery;
   classSel.onchange = renderGallery;
   implChk.onchange = renderGallery;
+  bannedChk.onchange = renderGallery;
 
   const refresh = () => {
     // copy-budget sanity: hand + arsenal + graveyard share the per-card limit
@@ -1026,8 +1031,8 @@ function helpModal() {
           top of your deck</b> (a stacked-deck assumption, justified by Rushing River).</li>
       <li><b>Click a card</b> to play it. Cards glowing <b>gold</b> have their
           combo active right now (it depends on the last attack's NAME).</li>
-      <li>Greyed-out cards show <b>why</b> they can't be played (no action
-          points, can't pay…). Hover any card for full rules text.</li>
+      <li><b>Greyed-out cards</b> can't be played right now (no action
+          points, can't pay…). Hover a card for the reason and full rules text.</li>
       <li>Paying costs: pick cards to <b>pitch</b> in the payment dialog —
           excess resources float and stay available.</li>
       <li>Non-attack actions (Ancestral Harmony, Cross Strap) <b>close the

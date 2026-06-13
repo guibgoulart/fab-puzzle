@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.4-alpha — 2026-06-13 — disabled-card polish, banned-card toggle
+
+- **Disabled cards** are now just greyed out (dim + desaturated) instead of
+  stamping a red reason badge over the art; the reason stays in the tooltip.
+- **Scenario editor**: CC-banned cards (e.g. Bonds of Ancestry yellow/blue)
+  are hidden from the normal pool and live behind a new **"banned cards"**
+  toggle next to "playable only".
+
 ## v0.3.3-alpha — 2026-06-12 — readable cards, official power icon, floating hand
 
 - **Cards grew to 152px** (from 118px) everywhere — card text is readable
