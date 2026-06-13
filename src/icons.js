@@ -53,9 +53,9 @@ const ICONS = {
   // non-attack action marker on the chain (closes it)
   action: stroke(`<path d="M4 19.5h16M12 19.5v-13"/><path d="M8 6.5h8"/>`),
   // FaB symbols
-  // official power symbol: a pen-nib arrowhead, tip up-left, slit blade,
-  // notched tail down-right (fill-rule cuts the slit out)
-  power: fill(`<path fill-rule="evenodd" d="M6.5 1.8 L21 10.6 L15 12.8 L17.8 20.8 L14.9 18.7 L13.5 22.2 L11.3 13.8 L2.8 15.2 Z M7.2 3.3 L14.3 10.9 L12.6 11.5 Z"/>`),
+  // official power symbol: an arrowhead/spearhead, tip up-left, slit blade,
+  // simple pointed tail (fill-rule cuts the slit out)
+  power: fill(`<path fill-rule="evenodd" d="M6 2 L21.5 10.5 L14.6 13.1 L17.5 21.5 L11.4 14.1 L2.5 15.5 Z M6.7 3.3 L14.2 10.8 L12.4 11.5 Z"/>`),
   goagain: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   pitch: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   resource: fill(swirl("currentColor")),
