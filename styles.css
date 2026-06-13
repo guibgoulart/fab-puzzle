@@ -153,10 +153,11 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .solsteps li { margin: 5px 0; line-height: 1.35; }
 
 /* dice (spec 006): pseudo-3D faces; the table in icons.js picks glyph+color */
-/* dice are ALWAYS perfect squares: power = nib over number, go-again = text */
+/* dice are perfect squares (min-width = height); power shows the nib with
+   the number beside it, go-again shows its stacked "GO AGAIN" face */
 .die {
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 0; width: 38px; height: 38px; padding: 2px; border-radius: 9px;
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 1px; height: 38px; min-width: 38px; padding: 0 2px; border-radius: 9px;
   font-weight: 800; color: #fff; line-height: 1; white-space: nowrap; flex: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
@@ -164,22 +165,22 @@ header .spacer, .topstrip .spacer { flex: 1; }
     inset 0 -3px 4px rgba(0, 0, 0, .45),
     1px 2px 5px rgba(0, 0, 0, .5);
 }
-.die .ic { width: 21px; height: 21px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
-.die b { font-weight: 800; font-size: 14px; margin-top: -1px; }
+.die .ic { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.die b { font-weight: 800; font-size: 15px; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); overflow: hidden; }
-.die.big { width: 52px; height: 52px; border-radius: 12px; }
-.die.big .ic { width: 27px; height: 27px; }
-.die.big b { font-size: 20px; }
-.die.mini { width: 36px; height: 36px; border-radius: 8px; }
-.die.mini .ic { width: 19px; height: 19px; }
-.die.mini b { font-size: 13px; }
+.die.big { height: 52px; min-width: 52px; border-radius: 12px; padding: 0 1px; }
+.die.big .ic { width: 22px; height: 22px; }
+.die.big b { font-size: 15px; }
+.die.mini { height: 38px; min-width: 38px; border-radius: 8px; }
+.die.mini .ic { width: 20px; height: 20px; }
+.die.mini b { font-size: 14px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */
 .die .gatext {
   font-size: 10px; line-height: 1.05; letter-spacing: 0;
   text-align: center; font-weight: 800; text-transform: uppercase;
 }
-.die.big .gatext { font-size: 14px; }
+.die.big .gatext { font-size: 13px; }
 
 /* ============================== the mat (spec 004 v2) ============================== */
 .mat {
@@ -420,10 +421,24 @@ header .spacer, .topstrip .spacer { flex: 1; }
   display: flex; align-items: center; gap: 5px; border-style: dashed; color: var(--dim);
   margin-right: 2px; font-size: var(--fs-xs);
 }
-/* a played non-attack action with art (Harmony): a normal full-size card,
-   upright, overlapping the rest of the rail (a slight dim marks it resolved) */
-.raillink.action-card { border-color: var(--grey); }
-.raillink.action-card img { filter: brightness(.82); }
+/* a played non-attack action with art (Harmony): the full-size card laid
+   down — rotated 90° to the right — overlapping the others ("used this turn").
+   The card keeps its normal size; only the footprint is landscape. */
+.raillink.action-card {
+  width: calc(var(--matcard-w) * 628 / 450);   /* landscape footprint = card height */
+  height: var(--matcard-w);                     /* = card width, kept constant */
+  position: relative; overflow: visible; flex: none;
+  background: none; border: none; box-shadow: none;
+  margin-right: calc(var(--matcard-w) * 628 / 450 * -0.6);  /* overlap */
+}
+.raillink.action-card:last-child { margin-right: 0; }
+.raillink.action-card img {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--matcard-w); height: calc(var(--matcard-w) * 628 / 450);
+  transform: translate(-50%, -50%) rotate(90deg);
+  border-radius: 8px; object-fit: cover; object-position: top;
+  box-shadow: 2px 3px 10px rgba(0, 0, 0, .6); filter: brightness(.9);
+}
 .raillink .rname { font-size: var(--fs-xs); line-height: 1.2; padding: 4px; }
 .raillink .rlink {
   position: absolute; top: 0; left: 0; z-index: 1; background: rgba(10, 10, 16, .85);

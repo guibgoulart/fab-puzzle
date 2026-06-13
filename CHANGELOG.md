@@ -5,11 +5,12 @@
 - **Non-playable Banished pile**: cards banished out of the game (e.g. the
   combo card Bonds of Ancestry banishes from your graveyard) now go to a
   Banished pile on the right (appears when non-empty, click to browse).
-- **Played Ancestral Harmonies** show in the chain as full-size upright
-  cards (same size as the rest), overlapping and slightly dimmed — no
-  longer rotated/shrunk.
-- **Dice are now perfect squares** (never rectangular): the power die stacks
-  the nib over the number; the go-again die keeps its "GO AGAIN" face.
+- **Played Ancestral Harmonies** are laid down in the chain — the full-size
+  card rotated 90° to the right — overlapping each other ("used this turn"),
+  card size kept constant.
+- **Dice are perfect squares** (never rectangular) with the number beside
+  the power nib (not under it); the square sizing holds even for the HUD
+  total at 3 digits.
 - **Customizable deck cardback**: click the deck to pick a built-in skin
   (Classic / Ninja / Waves) or paste an image URL; saved per-browser
   (`dojo_cardback`), with a scenario `cardBack` fallback.
