@@ -345,10 +345,29 @@ function hitTriggers(code, combo, done) {
         budgetOpts(() => true), true,
         (o) => { if (o) { S.headUsed = true; S.bud[o.code]--; S.hand.push(o.code); log(`   [Mask] draws ${CARDS[o.code].name}`); } next(); }));
     if (SCENARIO.head === "lynx")
-      steps.push(next => chooseCard("Mask of the Pouncing Lynx",
-        "Destroy to search for an attack action card with base power ≤2, playable this turn.",
-        budgetOpts(c => CARDS[c].power !== null && CARDS[c].power <= 2), true,
-        (o) => { if (o) { S.headUsed = true; S.bud[o.code]--; S.ban.push(o.code); log(`   [Lynx] fetches ${CARDS[o.code].name} → playable`); } next(); }));
+      // ask whether to destroy the Mask first (like Breeze Rider Boots);
+      // keeping it leaves the trigger available on a later hit this turn
+      steps.push(next => {
+        const { bg, m } = modal("Mask of the Pouncing Lynx (on hit)",
+          "Destroy the Mask to search your deck for an attack action card with " +
+          "base power ≤2 (playable this turn)? Or keep it for a later hit.");
+        addPeek(bg, m);
+        const yes = document.createElement("button"); yes.className = "primary";
+        yes.textContent = "Destroy — search ≤2-power attack";
+        yes.onclick = () => {
+          S.headUsed = true;
+          log("   [Lynx] destroyed: search for a ≤2-power attack action card");
+          bg.remove();
+          chooseCard("Mask of the Pouncing Lynx: fetch",
+            "Banished from your deck, playable this turn.",
+            budgetOpts(c => CARDS[c].power !== null && CARDS[c].power <= 2), true,
+            (o) => { if (o) { S.bud[o.code]--; S.ban.push(o.code); log(`   [Lynx] fetches ${CARDS[o.code].name} → playable`); } next(); });
+        };
+        const no = document.createElement("button"); no.textContent = "Keep mask";
+        no.style.marginLeft = "8px";
+        no.onclick = () => { bg.remove(); next(); };
+        m.appendChild(yes); m.appendChild(no);
+      });
   }
   // Whelming Gustwave combo draw
   if (CARDS[code].name === "Whelming Gustwave" && combo)
@@ -573,8 +592,7 @@ function render() {
         ? `<img src="${IMG_PRIMARY(info.img)}" loading="lazy"
              onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(info.img)}'}else{this.remove()}">`
         : `<div class="eqempty">—</div>`) +
-      (badge ? `<div class="eqbadge">${badge}</div>` : "") +
-      (used ? `<div class="eqused">${icon("close")}</div>` : "");
+      (badge ? `<div class="eqbadge">${badge}</div>` : "");
     if (info.img) d.dataset.img = info.img;
     d.title = `${slotName}: ${info.name}${sub ? ` — ${sub}` : ""}` +
       (used ? " (used/destroyed)" : active ? " — CLICK to use" : "");
@@ -618,8 +636,7 @@ function render() {
     el.className = "wslot armed" + (spent ? " used" : "") + (canAttack ? " clickable" : "");
     el.innerHTML =
       `<img src="${IMG_PRIMARY(KODACHI_IMG)}" loading="lazy"
-         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(KODACHI_IMG)}'}else{this.remove()}">` +
-      (spent ? `<div class="eqused">${icon("close")}</div>` : "");
+         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(KODACHI_IMG)}'}else{this.remove()}">`;
     el.dataset.img = KODACHI_IMG;
     el.title = `Harmonized Kodachi — once per turn, 1 resource: attack for 1` +
       (spent ? " (already attacked)" : canAttack ? " — CLICK to attack" : "");
@@ -644,8 +661,19 @@ function render() {
     for (const e of g) {
       const li = document.createElement("div");
       if (e.k === "action") {
-        li.className = "raillink action";
-        li.innerHTML = `${icon("action")}<div class="rname">${e.name}</div>`;
+        // a played non-attack action: if it has card art (Harmony), show the
+        // card rotated 90° to the right — "used this turn", stacked in the rail
+        const aimg = e.code && CARDS[e.code]?.img;
+        if (aimg) {
+          li.className = "raillink action-card";
+          li.innerHTML =
+            `<img src="${IMG_PRIMARY(aimg)}" loading="lazy"
+               onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(aimg)}'}else{this.remove()}">`;
+          li.dataset.img = aimg;
+        } else {
+          li.className = "raillink action";
+          li.innerHTML = `${icon("action")}<div class="rname">${e.name}</div>`;
+        }
         li.title = `${e.name} — non-attack action (closed the chain)`;
       } else {
         li.className = "raillink" + (e.combo ? " combo" : "") + (e.k === "wpn" ? " weapon" : "");
@@ -686,7 +714,7 @@ function render() {
         if (eff > S.R + pitchAvail)
           reason = `can't pay: needs ${eff}, have ${S.R}+${pitchAvail} pitch`;
       }
-      const d = cardEl(c, combo ? `${icon("bolt")} COMBO active` : (chainBadge ? `${icon("hourglass")} this chain` : null));
+      const d = cardEl(c, combo ? `${icon("bolt")} Combo active` : (chainBadge ? `${icon("hourglass")} this chain` : null));
       if (combo) d.classList.add("comboOn");
       if (reason) {
         // disabled: just grey it out — the reason stays in the tooltip

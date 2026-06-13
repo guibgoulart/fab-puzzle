@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.3.6-alpha — 2026-06-13 — dice polish, chain harmonies, Lynx confirm
+
+- **Dice**: bigger "GO AGAIN" text and a bigger power nib; the damage
+  number now sits tight against the nib (smaller gap).
+- **Used equipment / kodachis**: dropped the red ✕ overlay — they just dim
+  and desaturate now.
+- **Played Ancestral Harmonies** appear in the combat chain as their card
+  art rotated 90° to the right ("used this turn"), stacked in the rail,
+  instead of a dashed text marker.
+- **"COMBO active"** badge is now **"Combo active"** (no all-caps).
+- **Mask of the Pouncing Lynx** now asks Destroy / Keep on each hit (like
+  Breeze Rider Boots) before the fetch, so you can save it for a later hit.
+
 ## v0.3.5-alpha — 2026-06-13 — banished play tray
 
 - **Banished-but-playable cards** moved out of the right pile column into a

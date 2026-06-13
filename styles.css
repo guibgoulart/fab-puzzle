@@ -154,8 +154,8 @@ header .spacer, .topstrip .spacer { flex: 1; }
 
 /* dice (spec 006): pseudo-3D faces; the table in icons.js picks glyph+color */
 .die {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  height: 36px; min-width: 36px; padding: 0 8px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  height: 36px; min-width: 36px; padding: 0 7px; border-radius: 9px;
   font-weight: 800; color: #fff; font-size: var(--fs-l); white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
@@ -163,19 +163,19 @@ header .spacer, .topstrip .spacer { flex: 1; }
     inset 0 -3px 4px rgba(0, 0, 0, .45),
     1px 2px 5px rgba(0, 0, 0, .5);
 }
-.die .ic { width: 17px; height: 17px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.die .ic { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
 .die b { font-weight: 800; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
 /* go-again is a square die face (no number), like the real green die */
 .die--goagain { aspect-ratio: 1; padding: 0; overflow: hidden; }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
-.die.big { height: 46px; padding: 0 13px; font-size: 21px; border-radius: 11px; }
-.die.big .ic { width: 32px; height: 32px; }
-.die.mini { height: 30px; min-width: 30px; padding: 0 6px; font-size: var(--fs-m); border-radius: 7px; gap: 3px; }
-.die.mini .ic { width: 14px; height: 14px; }
+.die.big { height: 46px; padding: 0 12px; font-size: 21px; border-radius: 11px; }
+.die.big .ic { width: 36px; height: 36px; }
+.die.mini { height: 30px; min-width: 30px; padding: 0 5px; font-size: var(--fs-m); border-radius: 7px; }
+.die.mini .ic { width: 20px; height: 20px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */
 .die .gatext {
-  font-size: .46em; line-height: 1.02; letter-spacing: 0;
+  font-size: .6em; line-height: 1.0; letter-spacing: 0;
   text-align: center; font-weight: 800; text-transform: uppercase;
 }
 
@@ -260,12 +260,8 @@ header .spacer, .topstrip .spacer { flex: 1; }
   color: var(--accent); font-weight: 700; font-size: var(--fs-s);
   padding: 0 6px; border-radius: 6px 0 0 0;
 }
-.eqslot .eqused, .wslot .eqused {
-  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center;
-  justify-content: center; font-size: 30px; color: rgba(231, 76, 60, .9);
-  background: rgba(8, 8, 14, .45); font-weight: 800;
-}
-.eqslot.used img { filter: grayscale(.8); }
+/* used equipment/weapons just dim + desaturate — no destroy X */
+.eqslot.used img, .wslot.used img { filter: grayscale(.85) brightness(.65); }
 .eqslot.clickable { cursor: pointer; border-color: var(--accent); box-shadow: 0 0 8px 0 var(--glow); }
 .eqslot.clickable:hover { transform: translateY(-2px); box-shadow: 0 0 14px 2px var(--glow); }
 
@@ -289,7 +285,6 @@ header .spacer, .topstrip .spacer { flex: 1; }
   transition: transform var(--speed), box-shadow var(--speed), border-color var(--speed);
 }
 .wslot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wslot.used img { filter: grayscale(.8); }
 .wslot.clickable { cursor: pointer; border-color: var(--accent); box-shadow: 0 0 8px 0 var(--glow); }
 .wslot.clickable:hover { transform: translateY(-3px); box-shadow: 0 0 14px 2px var(--glow); }
 .arsenalzone { width: 100%; max-width: 420px; min-height: 120px; }
@@ -406,6 +401,22 @@ header .spacer, .topstrip .spacer { flex: 1; }
   width: auto; height: auto; padding: 6px 10px; align-self: stretch;
   display: flex; align-items: center; gap: 5px; border-style: dashed; color: var(--dim);
   margin-right: 2px; font-size: var(--fs-xs);
+}
+/* a played non-attack action with art (Harmony): the card rotated 90° to
+   the right ("used this turn"), in a landscape footprint so they stack neatly */
+.raillink.action-card {
+  --aw: calc(var(--matcard-w) * .56);          /* the card's pre-rotation width */
+  width: calc(var(--aw) * 628 / 450);          /* landscape box after the 90° turn */
+  height: var(--aw);
+  position: relative; overflow: visible; flex: none;
+  background: none; border: none; box-shadow: none; margin-right: 6px;
+}
+.raillink.action-card img {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--aw); height: calc(var(--aw) * 628 / 450);
+  transform: translate(-50%, -50%) rotate(90deg);
+  border-radius: 6px; object-fit: cover; object-position: top;
+  box-shadow: 2px 2px 8px rgba(0, 0, 0, .55);
 }
 .raillink .rname { font-size: var(--fs-xs); line-height: 1.2; padding: 4px; }
 .raillink .rlink {
