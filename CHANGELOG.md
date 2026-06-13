@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.5-alpha — 2026-06-13 — banished play tray
+
+- **Banished-but-playable cards** moved out of the right pile column into a
+  sticky, hand-like tray at the bottom. It appears only when you have
+  playable banished cards (Harmony/Lynx/Katsu/Bonds fetches) and sits to
+  the right of the hand, pushing the centered hand left to fit both.
+
 ## v0.3.4-alpha — 2026-06-13 — disabled-card polish, banned-card toggle
 
 - **Disabled cards** are now just greyed out (dim + desaturated) instead of

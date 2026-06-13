@@ -324,20 +324,26 @@ header .spacer, .topstrip .spacer { flex: 1; }
   border: 1px solid var(--line); box-shadow: 2px 3px 10px rgba(0, 0, 0, .55);
 }
 .cardback.empty { background: rgba(0, 0, 0, .25); color: var(--zone-ghost); font-weight: 400; font-size: 9px; text-align: center; }
-.banishzone .cards { min-height: calc(var(--matcard-w) * 1.4); justify-content: center; }
 
-/* hand row — sticky, centered, only as wide as the cards so it doesn't
-   block the view of the mat; translucent + blur lets the board read through */
-.handrow {
+/* bottom dock — sticky, centered. Holds the hand and (when there are
+   playable banished cards) a second tray; the group centers, so the hand
+   shifts left to make room. Translucent + blur lets the board read through. */
+.traydock {
   position: sticky; bottom: 0; z-index: 30;
-  width: fit-content; max-width: calc(100% - 32px);
-  margin: 4px auto 0; padding: 7px 16px 10px;
+  display: flex; gap: 12px; align-items: flex-end; justify-content: center;
+  margin-top: 4px; padding: 0 16px; max-width: 100%;
+}
+.handrow {
+  flex: 0 1 auto; min-width: 0;
+  padding: 7px 16px 10px;
   background: rgba(8, 10, 18, .72);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--mat-edge); border-bottom: none;
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, .45);
 }
+.handrow[hidden] { display: none; }
+.banishtray { border-color: var(--accent); }
 .handrow h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; }
 .handcards { justify-content: center; }
 .handcards { min-height: calc(var(--matcard-w) * 1.4 + 8px); flex-wrap: nowrap; overflow-x: auto; padding-top: 8px; }

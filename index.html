@@ -79,18 +79,20 @@
           <div class="pileface"><div class="cardback">FaB</div></div>
         </div>
       </div>
-      <div class="matzone banishzone">
-        <div class="zonename">Banished <span class="pill">playable</span></div>
-        <div class="cards" id="banish"></div>
-      </div>
     </aside>
   </div>
 </main>
 
-<section class="handrow">
-  <h2>Hand <span class="pill" id="handCount"></span> <span class="sub hide-s" id="scenarioHint"></span></h2>
-  <div class="cards handcards" id="hand"></div>
-</section>
+<div class="traydock">
+  <section class="handrow tray">
+    <h2>Hand <span class="pill" id="handCount"></span> <span class="sub hide-s" id="scenarioHint"></span></h2>
+    <div class="cards handcards" id="hand"></div>
+  </section>
+  <section class="handrow tray banishtray" id="banishTray" hidden>
+    <h2>Banished <span class="pill">playable</span> <span class="pill" id="banishCount"></span></h2>
+    <div class="cards handcards" id="banish"></div>
+  </section>
+</div>
 
 <div class="drawer" id="logDrawer">
   <h2>Log <button id="btnCopyLog" class="mini" title="Copy the full log"><span data-icon="copy"></span> copy</button>

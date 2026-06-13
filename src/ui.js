@@ -707,10 +707,13 @@ function render() {
   };
   renderZone("hand", S.hand, "hand");
   renderZone("arsenal", S.ars ? [S.ars] : [], "ars");
+  // banished-but-playable: its own bottom tray, shown only when non-empty
   const bEl = $("banish"); bEl.innerHTML = "";
   zoneCards(bEl, S.ban, "ban", false);
   zoneCards(bEl, S.banChain, "banc", true);
-  if (!bEl.childNodes.length) bEl.innerHTML = '<span class="pill">— empty —</span>';
+  const banishN = bEl.childElementCount;
+  $("banishTray").hidden = banishN === 0;
+  $("banishCount").textContent = `${banishN} card${banishN === 1 ? "" : "s"}`;
 
   // piles: graveyard + pitch (face = last card in; click to browse)
   const pileFace = (el, arr) => {
@@ -1041,7 +1044,9 @@ function helpModal() {
           earlier closed chains). Cards on the OPEN chain aren't in it yet.</li>
       <li>The board reads like a playmat: equipment on the left (click Strap /
           Tunic / Kodachi to use them), the chain on the field, <b>deck /
-          graveyard / pitch piles</b> on the right — click a pile to browse it.</li>
+          graveyard / pitch piles</b> on the right — click a pile to browse it.
+          When you have <b>banished cards you can play</b> (Harmony, Lynx,
+          Bonds…), they appear in a tray beside your hand at the bottom.</li>
       <li><b>Undo/redo anything</b>: the arrow buttons, or Ctrl+Z / Ctrl+Y.
           Keyboard: <b>R</b> restart · <b>S</b> scenario editor · <b>L</b> log ·
           <b>?</b> this help. Everything else lives in the menu (top right):
