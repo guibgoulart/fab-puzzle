@@ -168,7 +168,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
 .die.big { height: 46px; padding: 0 13px; font-size: 21px; border-radius: 11px; }
-.die.big .ic { width: 21px; height: 21px; }
+.die.big .ic { width: 32px; height: 32px; }
 .die.mini { height: 30px; min-width: 30px; padding: 0 6px; font-size: var(--fs-m); border-radius: 7px; gap: 3px; }
 .die.mini .ic { width: 14px; height: 14px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */
