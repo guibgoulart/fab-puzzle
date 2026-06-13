@@ -4,9 +4,10 @@
 
 - **Cards grew to 152px** (from 118px) everywhere — card text is readable
   in place; side mat columns now derive from `--matcard-w` via `calc()`.
-- **Power icon redrawn** as the official arrowhead/spearhead (slit blade,
-  simple pointed tail — first pass had a notched tail, corrected after
-  owner feedback).
+- **Power icon** now uses the real LSS symbol: the nib is extracted from
+  Talishar's `symbol-attack.png` and recolored white on transparent
+  (`assets/symbol-power.png`, rebuilt by `tools/build-power-icon.ps1`).
+  Hand-traced vectors never read cleanly, so we ship the official raster.
 - **Dice bigger** (HUD 46px, chain 30px) and the go-again die now reads
   **"GO AGAIN"** stacked, like the real green die.
 - **Hand bar centered + translucent**: still sticky, but only as wide as

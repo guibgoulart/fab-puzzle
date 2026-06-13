@@ -53,10 +53,11 @@ const ICONS = {
   // non-attack action marker on the chain (closes it)
   action: stroke(`<path d="M4 19.5h16M12 19.5v-13"/><path d="M8 6.5h8"/>`),
   // FaB symbols
-  // official power symbol, traced pixel-by-pixel from Talishar's
-  // symbol-attack.png: writing tip up-left, V slit between the facets,
-  // body tapering to a single narrow point at the bottom-right
-  power: fill(`<path fill-rule="evenodd" d="M7.5 5.6 L16.5 11.6 L16.6 16.7 L17.4 19.0 L16.0 20.9 L9.8 16.5 Z M9.4 7.3 L15.4 12.4 L13.7 14.3 Z"/>`),
+  // official power symbol — the nib extracted from LSS/Talishar's
+  // symbol-attack.png, recolored white on transparent by
+  // tools/build-power-icon.ps1. Kept as a raster because the hand-traced
+  // vector never read cleanly.
+  power: `<img class="ic" src="assets/symbol-power.png" alt="" aria-hidden="true">`,
   goagain: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   pitch: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   resource: fill(swirl("currentColor")),
