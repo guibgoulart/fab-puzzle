@@ -25,7 +25,7 @@ body[data-theme="base"] {
   --radius: 10px;
   --serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
   /* uniform card width EVERYWHERE — big enough to read card text (spec 006) */
-  --matcard-w: 152px;
+  --matcard-w: 168px;
 }
 
 /* Ninja (Katsu): ink-dark blues/charcoal, crimson accent, gold combo glow,
@@ -364,9 +364,6 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .card .fb .name { font-weight: 600; line-height: 1.15; }
 .card .fb .text { color: var(--dim); line-height: 1.2; overflow: hidden; flex: 1; }
 .card .fb .pw { font-weight: 700; color: var(--accent); }
-.card .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; z-index: 1; }
-.p1 .stripe { background: var(--red); } .p2 .stripe { background: var(--yellow); }
-.p3 .stripe { background: var(--blue); } .p0 .stripe { background: var(--grey); }
 .card .badge {
   position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
   background: rgba(10, 10, 16, .88); color: var(--accent); font-size: var(--fs-xs);

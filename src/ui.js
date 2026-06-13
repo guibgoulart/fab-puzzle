@@ -63,8 +63,7 @@ export function cardEl(code, extra, extraClass) {
   if (c.img) d.dataset.img = c.img;
   d.title = `${c.name} — cost ${c.cost}, pitch ${c.pitch}, power ${c.power ?? "—"}\n${c.text}` +
             (c.banned ? `\nBANNED: ${c.banned}` : "") + (c.unverified ? `\nUNVERIFIED: ${c.unverified}` : "");
-  let inner = `<div class="stripe"></div>
-    <div class="fb">
+  let inner = `<div class="fb">
       <div class="top"><span>${icon("resource")}${c.cost}</span><span>${icon("pitch")}${c.pitch ?? "-"}</span></div>
       <div class="name">${c.name}</div>
       <div class="text">${c.text}</div>
@@ -850,8 +849,7 @@ function scenarioEditor() {
     d.title = `${p.name} — ${p.typeText}\n${p.text}` +
       (p.ccBanned ? "\nBANNED in CC" : "") +
       "\nLOCKED: rules not encoded yet — not playable (contributions welcome!)";
-    let inner = `<div class="stripe"></div>
-      <div class="fb">
+    let inner = `<div class="fb">
         <div class="top"><span>${icon("resource")}${p.cost ?? "—"}</span><span>${icon("pitch")}${p.pitch ?? "—"}</span></div>
         <div class="name">${p.name}</div>
         <div class="text">${p.text.slice(0, 120)}</div>
