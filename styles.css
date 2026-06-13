@@ -153,31 +153,33 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .solsteps li { margin: 5px 0; line-height: 1.35; }
 
 /* dice (spec 006): pseudo-3D faces; the table in icons.js picks glyph+color */
+/* dice are ALWAYS perfect squares: power = nib over number, go-again = text */
 .die {
-  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
-  height: 36px; min-width: 36px; padding: 0 7px; border-radius: 9px;
-  font-weight: 800; color: #fff; font-size: var(--fs-l); white-space: nowrap;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; width: 38px; height: 38px; padding: 2px; border-radius: 9px;
+  font-weight: 800; color: #fff; line-height: 1; white-space: nowrap; flex: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
     inset 0 2px 3px rgba(255, 255, 255, .35),
     inset 0 -3px 4px rgba(0, 0, 0, .45),
     1px 2px 5px rgba(0, 0, 0, .5);
 }
-.die .ic { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
-.die b { font-weight: 800; }
+.die .ic { width: 21px; height: 21px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.die b { font-weight: 800; font-size: 14px; margin-top: -1px; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
-/* go-again is a square die face (no number), like the real green die */
-.die--goagain { aspect-ratio: 1; padding: 0; overflow: hidden; }
-.die--goagain { background: linear-gradient(145deg, #39b264, #15703a); }
-.die.big { height: 46px; padding: 0 12px; font-size: 21px; border-radius: 11px; }
-.die.big .ic { width: 36px; height: 36px; }
-.die.mini { height: 30px; min-width: 30px; padding: 0 5px; font-size: var(--fs-m); border-radius: 7px; }
-.die.mini .ic { width: 20px; height: 20px; }
+.die--goagain { background: linear-gradient(145deg, #39b264, #15703a); overflow: hidden; }
+.die.big { width: 52px; height: 52px; border-radius: 12px; }
+.die.big .ic { width: 27px; height: 27px; }
+.die.big b { font-size: 20px; }
+.die.mini { width: 36px; height: 36px; border-radius: 8px; }
+.die.mini .ic { width: 19px; height: 19px; }
+.die.mini b { font-size: 13px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */
 .die .gatext {
-  font-size: .6em; line-height: 1.0; letter-spacing: 0;
+  font-size: 10px; line-height: 1.05; letter-spacing: 0;
   text-align: center; font-weight: 800; text-transform: uppercase;
 }
+.die.big .gatext { font-size: 14px; }
 
 /* ============================== the mat (spec 004 v2) ============================== */
 .mat {
@@ -313,11 +315,27 @@ header .spacer, .topstrip .spacer { flex: 1; }
   width: var(--matcard-w); aspect-ratio: 450/628; border-radius: 6px; display: flex;
   align-items: center; justify-content: center; font-weight: 800;
   font-family: var(--serif); font-size: var(--fs-l); color: rgba(255, 255, 255, .45);
+  border: 1px solid var(--line); box-shadow: 2px 3px 10px rgba(0, 0, 0, .55);
+  background-size: cover; background-position: center;
+}
+/* built-in cardback skins (customizable — see deckBackHTML / cardBackPicker) */
+.cardback.cb-fab {
   background:
     radial-gradient(ellipse at center, rgba(212, 175, 55, .12), transparent 70%),
     repeating-linear-gradient(135deg, #2a2237, #2a2237 6px, #251e31 6px, #251e31 12px);
-  border: 1px solid var(--line); box-shadow: 2px 3px 10px rgba(0, 0, 0, .55);
 }
+.cardback.cb-ninja {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(208, 72, 72, .35), transparent 46%),
+    radial-gradient(circle at 50% 38%, rgba(0, 0, 0, .6) 30%, transparent 33%),
+    linear-gradient(160deg, #1a1020, #0c0810);
+}
+.cardback.cb-waves {
+  background:
+    repeating-radial-gradient(circle at 50% 120%, rgba(80, 120, 200, .18) 0 8px, transparent 8px 18px),
+    linear-gradient(160deg, #14203a, #0a1020);
+}
+.cardback.img { background-size: cover; background-position: center; color: transparent; }
 .cardback.empty { background: rgba(0, 0, 0, .25); color: var(--zone-ghost); font-weight: 400; font-size: 9px; text-align: center; }
 
 /* bottom dock — sticky, centered. Holds the hand and (when there are
@@ -402,22 +420,10 @@ header .spacer, .topstrip .spacer { flex: 1; }
   display: flex; align-items: center; gap: 5px; border-style: dashed; color: var(--dim);
   margin-right: 2px; font-size: var(--fs-xs);
 }
-/* a played non-attack action with art (Harmony): the card rotated 90° to
-   the right ("used this turn"), in a landscape footprint so they stack neatly */
-.raillink.action-card {
-  --aw: calc(var(--matcard-w) * .56);          /* the card's pre-rotation width */
-  width: calc(var(--aw) * 628 / 450);          /* landscape box after the 90° turn */
-  height: var(--aw);
-  position: relative; overflow: visible; flex: none;
-  background: none; border: none; box-shadow: none; margin-right: 6px;
-}
-.raillink.action-card img {
-  position: absolute; top: 50%; left: 50%;
-  width: var(--aw); height: calc(var(--aw) * 628 / 450);
-  transform: translate(-50%, -50%) rotate(90deg);
-  border-radius: 6px; object-fit: cover; object-position: top;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, .55);
-}
+/* a played non-attack action with art (Harmony): a normal full-size card,
+   upright, overlapping the rest of the rail (a slight dim marks it resolved) */
+.raillink.action-card { border-color: var(--grey); }
+.raillink.action-card img { filter: brightness(.82); }
 .raillink .rname { font-size: var(--fs-xs); line-height: 1.2; padding: 4px; }
 .raillink .rlink {
   position: absolute; top: 0; left: 0; z-index: 1; background: rgba(10, 10, 16, .85);

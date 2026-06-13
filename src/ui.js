@@ -30,7 +30,7 @@ function newState() {
     katsuUsed: false, firstHit: false,
     kod: SCENARIO.kodachis, low: 0,
     hand: [...SCENARIO.hand], ars: SCENARIO.arsenal || null,
-    ban: [], banChain: [], pitchz: [], chainNames: [], bud, log: [], over: false,
+    ban: [], banChain: [], banDead: [], pitchz: [], chainNames: [], bud, log: [], over: false,
     chainView: [], actions: 0,
     gy, chainCards: [], // graveyard + attack action cards on the OPEN chain
   };
@@ -54,6 +54,25 @@ function budgetOpts(filter) {
 /* ------------------------------------------------------------ widgets */
 const modalRoot = document.getElementById("modalRoot");
 const $ = id => document.getElementById(id);
+
+// Customizable deck cardback: a personal localStorage override wins, then the
+// scenario's `cardBack`, else the default woven pattern. A value can be an
+// image URL or one of the built-in preset keys.
+const CARDBACKS = {
+  fab:   { label: "Classic (woven)", cls: "cb-fab", text: "FaB" },
+  ninja: { label: "Ninja (ink)", cls: "cb-ninja", text: "" },
+  waves: { label: "Waves", cls: "cb-waves", text: "" },
+};
+function cardBackSetting() {
+  return localStorage.getItem("dojo_cardback") || SCENARIO.cardBack || "fab";
+}
+function deckBackHTML() {
+  const v = cardBackSetting();
+  if (/^(https?:|data:|\.|\/)/.test(v))
+    return `<div class="cardback img" style="background-image:url('${v.replace(/'/g, "%27")}')"></div>`;
+  const p = CARDBACKS[v] || CARDBACKS.fab;
+  return `<div class="cardback ${p.cls}">${p.text}</div>`;
+}
 
 export function cardEl(code, extra, extraClass) {
   const c = CARDS[code];
@@ -457,6 +476,7 @@ function playAttack(code, zone, idx) {
           (o) => {
             if (o) {
               S.gy.splice(S.gy.indexOf(o.code), 1); // banished from the graveyard
+              S.banDead.push(o.code); // → non-playable banished pile
               const best = Object.keys(CARDS)
                 .filter(k => CARDS[k].name === CARDS[o.code].name && S.bud[k] > 0)
                 .sort((a, b) => CARDS[b].power - CARDS[a].power)[0];
@@ -755,6 +775,12 @@ function render() {
   $("gyCount").textContent = S.gy.length;
   pileFace($("pitchFace"), S.pitchz);
   $("pitchCount").textContent = S.pitchz.length;
+  // banished (out of the game) pile — shown only when something's there
+  pileFace($("banDeadFace"), S.banDead);
+  $("banDeadCount").textContent = S.banDead.length;
+  $("banDeadPile").hidden = S.banDead.length === 0;
+  // deck cardback — customizable (localStorage override → scenario → default)
+  $("deckFace").innerHTML = deckBackHTML();
 
   $("log").textContent = S.log.join("\n");
   $("log").scrollTop = 1e9;
@@ -1049,6 +1075,37 @@ function browsePile(title, arr, note) {
   m.appendChild(b);
 }
 
+/* deck cardback chooser (saved per-browser in localStorage) */
+function cardBackPicker() {
+  const { bg, m } = modal("Deck cardback", "Pick a back for your deck — saved on this device.");
+  const cur = cardBackSetting();
+  const row = document.createElement("div"); row.className = "cards"; row.style.justifyContent = "flex-start";
+  const pick = (val) => { localStorage.setItem("dojo_cardback", val); render(); bg.remove(); };
+  for (const [key, p] of Object.entries(CARDBACKS)) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer";
+    wrap.innerHTML = `<div class="cardback ${p.cls}" style="width:96px">${p.text}</div>` +
+      `<span class="pill">${p.label}${key === cur ? " ✓" : ""}</span>`;
+    wrap.onclick = () => pick(key);
+    row.appendChild(wrap);
+  }
+  m.appendChild(row);
+  const urlRow = document.createElement("div"); urlRow.className = "row";
+  const lbl = document.createElement("label"); lbl.textContent = "Custom image URL";
+  const inp = document.createElement("input"); inp.type = "text"; inp.style.flex = "1";
+  inp.placeholder = "https://…/my-cardback.png";
+  if (/^(https?:|data:|\.|\/)/.test(cur)) inp.value = cur;
+  const use = document.createElement("button"); use.className = "primary"; use.textContent = "Use image";
+  use.onclick = () => { if (inp.value.trim()) pick(inp.value.trim()); };
+  urlRow.append(lbl, inp, use);
+  m.appendChild(urlRow);
+  const reset = document.createElement("button"); reset.textContent = "Reset to default";
+  reset.onclick = () => { localStorage.removeItem("dojo_cardback"); render(); bg.remove(); };
+  const close = document.createElement("button"); close.textContent = "Cancel"; close.style.marginLeft = "8px";
+  close.onclick = () => bg.remove();
+  m.appendChild(reset); m.appendChild(close);
+}
+
 /* ------------------------------------------------------------ onboarding */
 function helpModal() {
   const { bg, m } = modal("How to play", "");
@@ -1072,7 +1129,9 @@ function helpModal() {
           earlier closed chains). Cards on the OPEN chain aren't in it yet.</li>
       <li>The board reads like a playmat: equipment on the left (click Strap /
           Tunic / Kodachi to use them), the chain on the field, <b>deck /
-          graveyard / pitch piles</b> on the right — click a pile to browse it.
+          graveyard / pitch piles</b> on the right — click a pile to browse it
+          (click the <b>deck</b> to change its cardback). Cards banished out of
+          the game (e.g. Bonds' graveyard banish) form a <b>Banished</b> pile.
           When you have <b>banished cards you can play</b> (Harmony, Lynx,
           Bonds…), they appear in a tray beside your hand at the bottom.</li>
       <li><b>Undo/redo anything</b>: the arrow buttons, or Ctrl+Z / Ctrl+Y.
@@ -1149,6 +1208,10 @@ export async function boot() {
   $("pitchPile").onclick = () =>
     browsePile(`Pitch zone (${S.pitchz.length})`, S.pitchz,
       "Pitched this turn (returns to the deck at end of turn — NOT the graveyard).");
+  $("banDeadPile").onclick = () =>
+    browsePile(`Banished (${S.banDead.length})`, S.banDead,
+      "Banished out of the game (e.g. Bonds of Ancestry's graveyard banish) — not playable.");
+  $("deckPile").onclick = cardBackPicker;
   $("btnLog").onclick = () => $("logDrawer").classList.toggle("open");
   $("btnCloseLog").onclick = () => $("logDrawer").classList.remove("open");
   document.body.dataset.theme =

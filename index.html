@@ -74,10 +74,14 @@
           <div class="pileface" id="pitchFace"><div class="cardback empty"></div></div>
           <div class="resfloat" title="Floating energy — pitched but not yet spent"><span data-icon="res"></span><b id="res">0</b></div>
         </div>
-        <div class="matzone pilezone" id="deckPile" title="Deck — budget model: you choose the top">
+        <div class="matzone pilezone clickable" id="deckPile" title="Deck — click to change the cardback">
           <div class="zonename">Deck</div>
-          <div class="pileface"><div class="cardback">FaB</div></div>
+          <div class="pileface" id="deckFace"><div class="cardback cb-fab">FaB</div></div>
         </div>
+      </div>
+      <div class="matzone pilezone clickable" id="banDeadPile" title="Banished (out of the game) — click to browse" hidden>
+        <div class="zonename">Banished <span class="zcount" id="banDeadCount">0</span></div>
+        <div class="pileface" id="banDeadFace"><div class="cardback empty"></div></div>
       </div>
     </aside>
   </div>

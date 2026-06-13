@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.7-alpha — 2026-06-13 — banished pile, square dice, cardbacks
+
+- **Non-playable Banished pile**: cards banished out of the game (e.g. the
+  combo card Bonds of Ancestry banishes from your graveyard) now go to a
+  Banished pile on the right (appears when non-empty, click to browse).
+- **Played Ancestral Harmonies** show in the chain as full-size upright
+  cards (same size as the rest), overlapping and slightly dimmed — no
+  longer rotated/shrunk.
+- **Dice are now perfect squares** (never rectangular): the power die stacks
+  the nib over the number; the go-again die keeps its "GO AGAIN" face.
+- **Customizable deck cardback**: click the deck to pick a built-in skin
+  (Classic / Ninja / Waves) or paste an image URL; saved per-browser
+  (`dojo_cardback`), with a scenario `cardBack` fallback.
+
 ## v0.3.6-alpha — 2026-06-13 — dice polish, chain harmonies, Lynx confirm
 
 - **Dice**: bigger "GO AGAIN" text and a bigger power nib; the damage
