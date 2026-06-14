@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.8-alpha — 2026-06-14 — chain/HUD polish, editable banished
+
+- **Harmonies stack vertically**: consecutive laid-down Ancestral Harmonies
+  overlap in a vertical pile (one rail slot) instead of spreading sideways;
+  the Cross Strap marker no longer overlaps them (and is a compact chip).
+- **Stylish damage counter**: the HUD total is now a crimson/gold "DMG DEALT"
+  plaque instead of a die; dice power numbers sit tighter to the nib.
+- **Clearer hero buff**: "combo +3" → "combo attacks +3 ⚔".
+- **Scenario editor**: removed the icons from the Hand/Arsenal/Graveyard
+  add-target buttons; added a **Banished** target.
+- **Banished (playable) tray is always visible** (shows "— none —" when
+  empty) and is now **customizable** — pre-stock it from a scenario's
+  `banished` array (counts against the copy budget).
+
 ## v0.3.7-alpha — 2026-06-13 — banished pile, square dice, cardbacks
 
 - **Non-playable Banished pile**: cards banished out of the game (e.g. the

@@ -20,6 +20,8 @@ function newState() {
   if (SCENARIO.arsenal) bud[SCENARIO.arsenal]--;
   const gy = [...(SCENARIO.graveyard || [])];
   for (const c of gy) bud[c]--; // pre-stocked graveyard counts against copies
+  const ban = [...(SCENARIO.banished || [])];
+  for (const c of ban) bud[c]--; // pre-stocked banished (playable) also counts
   return {
     R: 0, ap: 1, dmg: 0, harmony: 0, last: null, link: 0,
     pendingDiscount: 0,
@@ -30,7 +32,7 @@ function newState() {
     katsuUsed: false, firstHit: false,
     kod: SCENARIO.kodachis, low: 0,
     hand: [...SCENARIO.hand], ars: SCENARIO.arsenal || null,
-    ban: [], banChain: [], banDead: [], pitchz: [], chainNames: [], bud, log: [], over: false,
+    ban, banChain: [], banDead: [], pitchz: [], chainNames: [], bud, log: [], over: false,
     chainView: [], actions: 0,
     gy, chainCards: [], // graveyard + attack action cards on the OPEN chain
   };
@@ -637,7 +639,10 @@ function render() {
   heroEl.innerHTML =
     `<img src="${IMG_PRIMARY(HERO.img)}" loading="lazy"
        onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(HERO.img)}'}else{this.remove()}">` +
-    (S.harmony ? `<div class="herobuff">${icon("lotus")} combo +${S.harmony}</div>` : "");
+    (S.harmony
+      ? `<div class="herobuff" title="Each Ancestral Harmony gives your combo attacks +1 power this turn">` +
+        `combo attacks +${S.harmony}${icon("power")}</div>`
+      : "");
   heroEl.dataset.img = HERO.img;
   heroEl.title = `${HERO.name} — ${HERO.text}`;
 
@@ -678,22 +683,27 @@ function render() {
     const live = gi === groups.length - 1 && S.link > 0;
     const seg = document.createElement("div");
     seg.className = "railseg" + (live ? " live" : "");
+    let stack = null; // consecutive Harmony cards collect into a vertical stack
     for (const e of g) {
       const li = document.createElement("div");
+      const aimg = e.k === "action" && e.code && CARDS[e.code]?.img;
+      // a played non-attack action with art (Harmony): laid-down card, and
+      // consecutive ones stack VERTICALLY into one slot
+      if (aimg) {
+        li.className = "raillink action-card";
+        li.innerHTML =
+          `<img src="${IMG_PRIMARY(aimg)}" loading="lazy"
+             onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(aimg)}'}else{this.remove()}">`;
+        li.dataset.img = aimg;
+        li.title = `${e.name} — non-attack action (closed the chain)`;
+        if (!stack) { stack = document.createElement("div"); stack.className = "harmonystack"; seg.appendChild(stack); }
+        stack.appendChild(li);
+        continue;
+      }
+      stack = null; // any non-Harmony entry ends the current stack
       if (e.k === "action") {
-        // a played non-attack action: if it has card art (Harmony), show the
-        // card rotated 90° to the right — "used this turn", stacked in the rail
-        const aimg = e.code && CARDS[e.code]?.img;
-        if (aimg) {
-          li.className = "raillink action-card";
-          li.innerHTML =
-            `<img src="${IMG_PRIMARY(aimg)}" loading="lazy"
-               onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(aimg)}'}else{this.remove()}">`;
-          li.dataset.img = aimg;
-        } else {
-          li.className = "raillink action";
-          li.innerHTML = `${icon("action")}<div class="rname">${e.name}</div>`;
-        }
+        li.className = "raillink action";
+        li.innerHTML = `${icon("action")}<div class="rname">${e.name}</div>`;
         li.title = `${e.name} — non-attack action (closed the chain)`;
       } else {
         li.className = "raillink" + (e.combo ? " combo" : "") + (e.k === "wpn" ? " weapon" : "");
@@ -755,12 +765,12 @@ function render() {
   };
   renderZone("hand", S.hand, "hand");
   renderZone("arsenal", S.ars ? [S.ars] : [], "ars");
-  // banished-but-playable: its own bottom tray, shown only when non-empty
+  // banished-but-playable: its own bottom tray, ALWAYS visible
   const bEl = $("banish"); bEl.innerHTML = "";
   zoneCards(bEl, S.ban, "ban", false);
   zoneCards(bEl, S.banChain, "banc", true);
   const banishN = bEl.childElementCount;
-  $("banishTray").hidden = banishN === 0;
+  if (!banishN) bEl.innerHTML = '<span class="pill">— none —</span>';
   $("banishCount").textContent = `${banishN} card${banishN === 1 ? "" : "s"}`;
 
   // piles: graveyard + pitch (face = last card in; click to browse)
@@ -807,6 +817,7 @@ function scenarioEditor() {
   const { bg, m } = modal("Scenario editor", "Configure the starting state, then apply & restart.");
   const sc = structuredClone(SCENARIO);
   sc.graveyard = sc.graveyard || [];
+  sc.banished = sc.banished || [];
 
   const row = (label, el) => {
     const r = document.createElement("div"); r.className = "row";
@@ -863,9 +874,9 @@ function scenarioEditor() {
   const tLabel = document.createElement("label"); tLabel.textContent = "Add cards to";
   targetRow.appendChild(tLabel);
   const tBtns = {};
-  for (const [t, lab] of [["hand", `${icon("cards")} Hand`], ["arsenal", `${icon("target")} Arsenal`], ["graveyard", `${icon("grave")} Graveyard`]]) {
+  for (const [t, lab] of [["hand", "Hand"], ["arsenal", "Arsenal"], ["graveyard", "Graveyard"], ["banished", "Banished"]]) {
     const b = document.createElement("button");
-    b.innerHTML = lab; b.className = "seg";
+    b.textContent = lab; b.className = "seg";
     b.onclick = () => {
       addTarget = t;
       for (const k in tBtns) tBtns[k].classList.toggle("active", k === addTarget);
@@ -940,6 +951,7 @@ function scenarioEditor() {
         el.onclick = () => {
           if (addTarget === "arsenal") sc.arsenal = p.code;
           else if (addTarget === "graveyard") { if (sc.graveyard.length < 15) sc.graveyard.push(p.code); }
+          else if (addTarget === "banished") { if (sc.banished.length < 15) sc.banished.push(p.code); }
           else if (sc.hand.length < 4) sc.hand.push(p.code);
           refresh();
         };
@@ -958,9 +970,9 @@ function scenarioEditor() {
   bannedChk.onchange = renderGallery;
 
   const refresh = () => {
-    // copy-budget sanity: hand + arsenal + graveyard share the per-card limit
+    // copy-budget sanity: hand + arsenal + graveyard + banished share the limit
     const counts = {};
-    for (const c of [...sc.hand, ...(sc.arsenal ? [sc.arsenal] : []), ...sc.graveyard])
+    for (const c of [...sc.hand, ...(sc.arsenal ? [sc.arsenal] : []), ...sc.graveyard, ...sc.banished])
       counts[c] = (counts[c] || 0) + 1;
     const over = Object.keys(counts).filter(c => counts[c] > (sc.copiesPerCard ?? 3));
     pickerInfo.innerHTML =
@@ -989,6 +1001,7 @@ function scenarioEditor() {
     group(`Hand ${sc.hand.length}/4`, sc.hand, i => sc.hand.splice(i, 1));
     group("Arsenal", sc.arsenal ? [sc.arsenal] : [], () => { sc.arsenal = null; });
     group(`Graveyard (${sc.graveyard.length})`, sc.graveyard, i => sc.graveyard.splice(i, 1));
+    group(`Banished (${sc.banished.length})`, sc.banished, i => sc.banished.splice(i, 1));
     renderGallery();
   };
   refresh();

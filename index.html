@@ -34,7 +34,9 @@
   <span class="spacer"></span>
   <span class="hudstat opphud">Opponent <b id="oppLife"></b></span>
   <span class="lifebar slim"><span id="lifebarFill"></span></span>
-  <span class="die die--power big" title="Total damage this turn"><span data-icon="power"></span><b id="dmg">0</b></span>
+  <div class="dmgcounter" title="Total damage dealt this turn">
+    <span data-icon="power"></span><b id="dmg">0</b><span class="dmglabel">dmg<br>dealt</span>
+  </div>
   <span class="hudstat" title="Par — the best line the optimizer found"><span data-icon="trophy"></span>Par <b id="bestKnown"></b></span>
 </div>
 
@@ -92,7 +94,7 @@
     <h2>Hand <span class="pill" id="handCount"></span> <span class="sub hide-s" id="scenarioHint"></span></h2>
     <div class="cards handcards" id="hand"></div>
   </section>
-  <section class="handrow tray banishtray" id="banishTray" hidden>
+  <section class="handrow tray banishtray" id="banishTray">
     <h2>Banished <span class="pill">playable</span> <span class="pill" id="banishCount"></span></h2>
     <div class="cards handcards" id="banish"></div>
   </section>

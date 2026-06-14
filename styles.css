@@ -137,6 +137,28 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .hudstat .ic { width: 14px; height: 14px; opacity: .85; }
 .hudstat b { color: var(--accent); font-size: var(--fs-l); }
 .hudstat.opphud b { color: var(--red); }
+/* total damage dealt — a stylized crimson/gold counter (not a die) */
+.dmgcounter {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 14px 4px 11px; border-radius: 10px;
+  background: linear-gradient(150deg, #2c0c10, #531a1f 48%, #2c0c10);
+  border: 1px solid var(--accent); position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 16px rgba(208, 72, 72, .35), 0 2px 6px rgba(0, 0, 0, .5);
+}
+.dmgcounter::before {
+  content: ""; position: absolute; inset: 2px; border-radius: 8px;
+  border: 1px solid rgba(242, 200, 75, .25); pointer-events: none;
+}
+.dmgcounter .ic { width: 25px; height: 25px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.dmgcounter b {
+  font-family: var(--serif); font-size: 27px; font-weight: 800; color: #fff;
+  text-shadow: 0 0 12px rgba(242, 200, 75, .6), 0 1px 2px #000; line-height: 1;
+  min-width: 1.1ch; text-align: center;
+}
+.dmgcounter .dmglabel {
+  font-size: 8px; line-height: 1.05; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--accent); text-align: center; font-weight: 700;
+}
 .lifebar.slim {
   display: inline-block; width: 130px; height: 8px; background: #3a1410;
   border-radius: 4px; overflow: hidden; vertical-align: middle;
@@ -157,7 +179,7 @@ header .spacer, .topstrip .spacer { flex: 1; }
    the number beside it, go-again shows its stacked "GO AGAIN" face */
 .die {
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
-  gap: 1px; height: 38px; min-width: 38px; padding: 0 2px; border-radius: 9px;
+  gap: 0; height: 38px; min-width: 38px; padding: 0 2px; border-radius: 9px;
   font-weight: 800; color: #fff; line-height: 1; white-space: nowrap; flex: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
@@ -417,27 +439,32 @@ header .spacer, .topstrip .spacer { flex: 1; }
 .raillink.combo { border-color: #e0a93c; box-shadow: 0 0 8px 1px var(--glow); z-index: 1; }
 .raillink.weapon { border-color: var(--grey); }
 .raillink.action {
-  width: auto; height: auto; padding: 6px 10px; align-self: stretch;
-  display: flex; align-items: center; gap: 5px; border-style: dashed; color: var(--dim);
-  margin-right: 2px; font-size: var(--fs-xs);
+  width: auto; height: auto; aspect-ratio: auto; align-self: center;
+  padding: 8px 14px; display: flex; align-items: center; gap: 6px;
+  border-style: dashed; color: var(--dim); margin: 0 4px;
+  font-size: var(--fs-s); white-space: nowrap;
 }
-/* a played non-attack action with art (Harmony): the full-size card laid
-   down — rotated 90° to the right — overlapping the others ("used this turn").
-   The card keeps its normal size; only the footprint is landscape. */
+/* Harmony laid-down cards stack VERTICALLY in one rail slot, overlapping */
+.harmonystack {
+  display: flex; flex-direction: column; align-items: flex-start;
+  flex: none; margin-right: 6px;
+}
+/* a played Harmony: the full-size card laid down — rotated 90° to the right
+   ("used this turn"). The card keeps its normal size; footprint is landscape. */
 .raillink.action-card {
   width: calc(var(--matcard-w) * 628 / 450);   /* landscape footprint = card height */
   height: var(--matcard-w);                     /* = card width, kept constant */
   position: relative; overflow: visible; flex: none;
   background: none; border: none; box-shadow: none;
-  margin-right: calc(var(--matcard-w) * 628 / 450 * -0.6);  /* overlap */
 }
-.raillink.action-card:last-child { margin-right: 0; }
+.harmonystack .action-card { margin-top: calc(var(--matcard-w) * -0.62); }
+.harmonystack .action-card:first-child { margin-top: 0; }
 .raillink.action-card img {
   position: absolute; top: 50%; left: 50%;
   width: var(--matcard-w); height: calc(var(--matcard-w) * 628 / 450);
   transform: translate(-50%, -50%) rotate(90deg);
   border-radius: 8px; object-fit: cover; object-position: top;
-  box-shadow: 2px 3px 10px rgba(0, 0, 0, .6); filter: brightness(.9);
+  box-shadow: 2px 3px 12px rgba(0, 0, 0, .7); filter: brightness(.92);
 }
 .raillink .rname { font-size: var(--fs-xs); line-height: 1.2; padding: 4px; }
 .raillink .rlink {
