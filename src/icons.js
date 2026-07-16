@@ -23,16 +23,18 @@ const swirl = (color) =>
   `<path d="${SWIRL_BLADE}" transform="rotate(240 12 12)"/>` +
   `</g>`;
 
-// The FaB power (attack) symbol: a spearhead pointing up-right — curved
-// sides, concave base, and a slit punched out of the base via fill-rule.
+// The FaB power (attack) symbol, traced from the official mark: a hollow
+// spearhead, tip up-left, with a barbed shoulder and a short straight tail
+// sweeping down-right; the triangular window is punched out via fill-rule.
 const NIB_PATH =
-  "M12 1.2 C13.6 7 16.2 12.4 18.9 18.2 Q12 14.4 5.1 18.2 C7.8 12.4 10.4 7 12 1.2 Z " +
-  "M11.4 10.5 L12.6 10.5 L12.6 16.2 Q12 15.9 11.4 16.2 Z";
+  "M4.5 1 L17.1 9.9 L13.5 14.3 L19.4 20.7 L16.9 23 " +
+  "C15.5 20.9 14 19 12 17.7 C10.2 16.6 8.2 16 6.5 15.6 " +
+  "C5.5 10.8 4.8 5.8 4.5 1 Z " +
+  "M6.1 3.2 L14.6 11 L8.1 12.5 Z";
 const nib =
   `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">` +
-  `<g transform="rotate(45 12 12)">` +
   `<path fill="currentColor" fill-rule="evenodd" d="${NIB_PATH}"/>` +
-  `</g></svg>`;
+  `</svg>`;
 
 const ICONS = {
   // chrome / controls
