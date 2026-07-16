@@ -163,6 +163,9 @@ function payModal(label, cost, isAttackAction, cb) {
     usedDiscount = true;
   }
   if (eff === 0) return cb({ ok: true, pitched: [], usedDiscount });
+  // floating resources already cover it: pitching would be illegal anyway,
+  // so there is no choice to make — pay silently, no modal
+  if (S.R >= eff) return cb({ ok: true, pitched: [], usedDiscount });
   const { bg, m } = modal(`Pay for ${label}`, "");
   const pitched = [];
   const render = () => {

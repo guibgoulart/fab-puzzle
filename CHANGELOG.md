@@ -8,8 +8,10 @@
   over-pitching, e.g. stocking a 0-cost card in the pitch zone for the
   Kodachi go-again check); the replay harness asserts the same rule per
   pitched card; the payment dialog blocks selecting further pitch cards
-  once floating + selected covers the cost. All golden replays still pass —
-  the recorded 104/96/13 lines were already legal.
+  once floating + selected covers the cost, and is **skipped entirely when
+  floating resources already cover the cost** (nothing to decide — the
+  attack just goes through). All golden replays still pass — the recorded
+  104/96/13 lines were already legal.
 
 - **Power symbol is the official coin**: `icon("power")` now renders
   Talishar's `symbol-attack.png` verbatim (black ring, yellow disc, black
