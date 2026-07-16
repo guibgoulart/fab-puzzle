@@ -23,18 +23,11 @@ const swirl = (color) =>
   `<path d="${SWIRL_BLADE}" transform="rotate(240 12 12)"/>` +
   `</g>`;
 
-// The FaB power (attack) symbol, traced from the official mark: a hollow
-// spearhead, tip up-left, with a barbed shoulder and a short straight tail
-// sweeping down-right; the triangular window is punched out via fill-rule.
-const NIB_PATH =
-  "M4.5 1 L17.1 9.9 L13.5 14.3 L19.4 20.7 L16.9 23 " +
-  "C15.5 20.9 14 19 12 17.7 C10.2 16.6 8.2 16 6.5 15.6 " +
-  "C5.5 10.8 4.8 5.8 4.5 1 Z " +
-  "M6.1 3.2 L14.6 11 L8.1 12.5 Z";
-const nib =
-  `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">` +
-  `<path fill="currentColor" fill-rule="evenodd" d="${NIB_PATH}"/>` +
-  `</svg>`;
+// The FaB power (attack) symbol: the official coin (black ring, yellow
+// disc, black nib) as shipped in Talishar's open-source client —
+// src/img/symbols/symbol-attack.png. Used verbatim, like card text does;
+// hand-drawn vector recreations never satisfied.
+const nib = `<img class="ic" src="assets/symbol-power.png" alt="" aria-hidden="true">`;
 
 const ICONS = {
   // chrome / controls

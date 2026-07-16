@@ -2,12 +2,11 @@
 
 ## v0.3.9-beta — 2026-07-16 — vector FaB symbols, pearl dice, tidier trays
 
-- **Power symbol is a real vector spearhead**: replaced the washed-out
-  raster extracted from Talishar (`assets/symbol-power.png`, now deleted
-  along with `tools/build-power-icon.ps1`) with a hand-drawn SVG spearhead —
-  curved sides, concave base, slit punched out, tip up-right like the
-  official die. Inherits `currentColor`, so it reads everywhere (dice, DMG
-  plaque, hero buff, card stats).
+- **Power symbol is the official coin**: `icon("power")` now renders
+  Talishar's `symbol-attack.png` verbatim (black ring, yellow disc, black
+  nib) — exactly how card text shows it. Three rounds of hand-drawn vector
+  recreations (extracted nib, spearhead, traced mark) all read wrong at die
+  size; the `tools/build-power-icon.ps1` extraction pipeline is deleted.
 - **Resource swirl redrawn**: the pitch/energy symbol's three comma blades
   now wrap a ring like the official vortex instead of a detached fan; the
   floating-energy pip uses it too.
