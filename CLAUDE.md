@@ -56,6 +56,9 @@ spec 006).
 - 2026-06-11 rules fixes (both engines): TPG is yellow (`TPG_y`), Break Tide
   costs 0, Cross Strap −2 is consumed by the next attack action even at
   cost 0 (this killed the old 89 line).
+- 2026-07-16 rules fix (both engines): pitching is only legal while the
+  cost exceeds floating resources — no over-pitching to stock the pitch
+  zone (goldens were already legal; records unchanged).
 - v0.3 mostly shipped: UI/UX batch, generated pool (`src/data/pool.js`, 896
   cards, regen via `node tools/build-cards.mjs`), `/scenarios` + URL param,
   Python replay harness, **explicit graveyard zone (spec 003)** — Bonds/Lord

@@ -169,21 +169,29 @@ function payModal(label, cost, isAttackAction, cb) {
     const pv = pitched.reduce((a, i) => a + CARDS[S.hand[i]].pitch, 0);
     m.querySelector("h3").textContent = `Pay for ${label}`;
     m.querySelector("p")?.remove();
+    // pitching is only legal while the cost still exceeds floating + selected
+    const canAdd = S.R + pv < eff;
     const p = document.createElement("p");
     p.innerHTML = `Cost: <b>${cost}</b>${usedDiscount ? ` −${S.pendingDiscount} (Cross Strap) = <b>${eff}</b>` : ""} ·
-      Resources: <b>${S.R}</b> · Selected pitch: <b>${pv}</b>${S.R + pv >= eff ? ` ${icon("check")} (excess floats)` : ""}`;
+      Resources: <b>${S.R}</b> · Selected pitch: <b>${pv}</b>${S.R + pv >= eff ? ` ${icon("check")} (excess floats` +
+        `${S.hand.length > pitched.length ? " — cost covered, no further pitching" : ""})` : ""}`;
     m.insertBefore(p, m.children[1]);
     m.querySelector(".cards")?.remove();
     m.querySelectorAll("button").forEach(b => b.remove());
     const cs = document.createElement("div"); cs.className = "cards";
     S.hand.forEach((h, i) => {
-      const el = cardEl(h, pitched.includes(i) ? `${icon("pitch")} PITCH` : null,
-                        pitched.includes(i) ? "selected" : null);
-      el.onclick = () => {
-        const k = pitched.indexOf(i);
-        if (k >= 0) pitched.splice(k, 1); else pitched.push(i);
-        render();
-      };
+      const sel = pitched.includes(i);
+      const el = cardEl(h, sel ? `${icon("pitch")} PITCH` : null, sel ? "selected" : null);
+      if (!sel && !canAdd) {
+        el.classList.add("unplayable");
+        el.title += "\nBLOCKED: floating resources already cover the cost — pitching another card is illegal";
+      } else {
+        el.onclick = () => {
+          const k = pitched.indexOf(i);
+          if (k >= 0) pitched.splice(k, 1); else pitched.push(i);
+          render();
+        };
+      }
       cs.appendChild(el);
     });
     m.appendChild(cs);

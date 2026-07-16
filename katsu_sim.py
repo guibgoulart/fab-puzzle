@@ -191,9 +191,13 @@ def successors(s):
         return succ
 
     def payments(base, cost):
-        outs = []
+        # Pitching is only legal while the cost EXCEEDS floating resources —
+        # with R >= cost you must pay from the float and may not pitch more
+        # (so no "free" over-pitch to stock the pitch zone, e.g. for the
+        # Kodachi go-again check).
         if base["R"] >= cost:
-            outs.append((None, base["R"] - cost))
+            return [(None, base["R"] - cost)]
+        outs = []
         sn = set()
         for c in base["hand"]:
             if c in sn or c == "H_b":
@@ -548,8 +552,11 @@ def replay(path):
         assert S["bud"].get(code, 0) > 0, f"{why}: no copies of {code} left"
         S["bud"][code] -= 1
 
-    def pitch_cards(codes):
+    def pitch_cards(codes, cost):
+        # each pitch must happen while the cost still exceeds floating R
         for c in codes:
+            assert S["R"] < cost, \
+                f"illegal pitch: {c} with R={S['R']} already covering cost {cost}"
             S["hand"].remove(c)
             S["R"] += CARDS[c]["pitch"]
             S["pitchz"].append(c)
@@ -587,7 +594,7 @@ def replay(path):
             close_chain()
             log.append("Cross Strap: next attack action −2")
         elif t == "kodachi":
-            pitch_cards(mv.get("pitch", []))
+            pitch_cards(mv.get("pitch", []), 1)
             assert S["kod"] > 0 and S["R"] >= 1, where
             S["R"] -= 1
             S["ap"] -= 1
@@ -614,7 +621,7 @@ def replay(path):
                 S["banc"].remove(code)
             else:
                 S["ban"].remove(code)
-            pitch_cards(mv.get("pitch", []))
+            pitch_cards(mv.get("pitch", []), cost - du)
             assert S["R"] >= cost - du, f"{where}: can't pay {cost - du} with R={S['R']}"
             S["R"] -= cost - du
             S["ap"] -= 1

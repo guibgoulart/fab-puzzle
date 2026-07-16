@@ -2,6 +2,15 @@
 
 ## v0.3.9-beta — 2026-07-16 — vector FaB symbols, pearl dice, tidier trays
 
+- **RULES: pitching is only legal while the cost exceeds floating
+  resources** (both engines). The optimizer no longer generates pitch
+  options when R already covers the cost (this previously allowed "free"
+  over-pitching, e.g. stocking a 0-cost card in the pitch zone for the
+  Kodachi go-again check); the replay harness asserts the same rule per
+  pitched card; the payment dialog blocks selecting further pitch cards
+  once floating + selected covers the cost. All golden replays still pass —
+  the recorded 104/96/13 lines were already legal.
+
 - **Power symbol is the official coin**: `icon("power")` now renders
   Talishar's `symbol-attack.png` verbatim (black ring, yellow disc, black
   nib) — exactly how card text shows it. Three rounds of hand-drawn vector
