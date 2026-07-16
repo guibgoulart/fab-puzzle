@@ -10,6 +10,12 @@
 - **Resource swirl redrawn**: the pitch/energy symbol's three comma blades
   now wrap a ring like the official vortex instead of a detached fan; the
   floating-energy pip uses it too.
+- **Chain cards stack like a real combat chain**: links overlap by ~42% of
+  the card width (was 16px), newest on top; hover still lifts a covered
+  card. Dice now render **only on the current attack** (last link of the
+  live segment, bottom-right) — earlier links keep their damage in the
+  tooltip instead of half-covered dice; closed segments show no dice.
+- **GO AGAIN die text** nudged up 2px — it sat optically low.
 - **Banished (playable) tray only shows when it has cards** (reverts the
   always-visible behavior from v0.3.8 — the empty "— none —" tray was noise).
 - Verified via headless-Edge screenshots (icon sheet + live board); golden

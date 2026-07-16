@@ -683,8 +683,13 @@ function render() {
     const live = gi === groups.length - 1 && S.link > 0;
     const seg = document.createElement("div");
     seg.className = "railseg" + (live ? " live" : "");
+    // dice only on the CURRENT attack (last attack of the live segment) —
+    // earlier links keep their damage in the tooltip, not a covered die
+    const lastAtk = live
+      ? g.reduce((a, e, i) => (e.k === "action" ? a : i), -1)
+      : -1;
     let stack = null; // consecutive Harmony cards collect into a vertical stack
-    for (const e of g) {
+    for (const [ei, e] of g.entries()) {
       const li = document.createElement("div");
       const aimg = e.k === "action" && e.code && CARDS[e.code]?.img;
       // a played non-attack action with art (Harmony): laid-down card, and
@@ -713,10 +718,12 @@ function render() {
           (img ? `<img src="${IMG_PRIMARY(img)}" loading="lazy"
                    onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${IMG_FALLBACK(img)}'}else{this.remove()}">`
                : `<div class="rname">${e.name}</div>`) +
-          `<div class="rdice">` +
-            (e.ga ? die("goagain", null, "mini", "go again") : "") +
-            die("power", e.p, "mini", `${e.p} damage`) +
-          `</div>`;
+          (ei === lastAtk
+            ? `<div class="rdice">` +
+                (e.ga ? die("goagain", null, "mini", "go again") : "") +
+                die("power", e.p, "mini", `${e.p} damage`) +
+              `</div>`
+            : "");
         li.title = `link ${e.link ?? "—"}: ${e.name}${e.combo ? " (COMBO)" : ""} — ${e.p} damage` +
           (e.ga ? " — go again" : "");
         if (img) li.dataset.img = img;
