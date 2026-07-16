@@ -187,7 +187,12 @@ header .spacer, .topstrip .spacer { flex: 1; }
     inset 0 -3px 4px rgba(0, 0, 0, .45),
     1px 2px 5px rgba(0, 0, 0, .5);
 }
-.die .ic { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+/* the power coin blends into the die face — engraved/stamped look tied to
+   the die color (multiply keeps ring+nib black, the disc takes the gold) */
+.die .ic {
+  width: 20px; height: 20px; mix-blend-mode: multiply;
+  filter: contrast(1.15) drop-shadow(0 1px 0 rgba(255, 255, 255, .3));
+}
 .die b { font-weight: 800; font-size: 15px; }
 .die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
 .die--goagain { background: linear-gradient(145deg, #39b264, #15703a); overflow: hidden; }

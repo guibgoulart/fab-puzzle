@@ -27,6 +27,10 @@
   live segment, bottom-right) — earlier links keep their damage in the
   tooltip instead of half-covered dice; closed segments show no dice.
 - **GO AGAIN die text** nudged up 2px — it sat optically low.
+- **Power coin is stamped into the die face**: on dice the coin blends via
+  `mix-blend-mode: multiply` (+contrast and a hairline bottom highlight),
+  so its disc takes the die's gold and the ring/nib read as engraved; the
+  DMG plaque and card stats keep the bright official coin.
 - **Banished (playable) tray only shows when it has cards** (reverts the
   always-visible behavior from v0.3.8 — the empty "— none —" tray was noise).
 - Verified via headless-Edge screenshots (icon sheet + live board); golden
