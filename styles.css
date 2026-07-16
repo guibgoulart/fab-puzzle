@@ -179,22 +179,31 @@ header .spacer, .topstrip .spacer { flex: 1; }
    the number beside it, go-again shows its stacked "GO AGAIN" face */
 .die {
   display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
-  gap: 0; height: 38px; min-width: 38px; padding: 0 2px; border-radius: 9px;
+  gap: 1px; height: 38px; min-width: 38px; padding: 0 2px; border-radius: 26%;
   font-weight: 800; color: #fff; line-height: 1; white-space: nowrap; flex: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
   box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, .35),
-    inset 0 -3px 4px rgba(0, 0, 0, .45),
-    1px 2px 5px rgba(0, 0, 0, .5);
+    inset 0 1px 2px rgba(255, 255, 255, .5),
+    inset 0 -4px 6px rgba(0, 0, 0, .35),
+    inset 3px 0 5px rgba(255, 255, 255, .12),
+    inset -3px 0 5px rgba(0, 0, 0, .18),
+    0 3px 6px rgba(0, 0, 0, .55);
 }
 .die .ic { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
 .die b { font-weight: 800; font-size: 15px; }
-.die--power { background: linear-gradient(145deg, #f2bf2e, #a87708); }
-.die--goagain { background: linear-gradient(145deg, #39b264, #15703a); overflow: hidden; }
-.die.big { height: 52px; min-width: 52px; border-radius: 12px; padding: 0 1px; }
+/* pearl-resin faces: corner highlight + opposite-corner shade over the base color */
+.die--power { background:
+  radial-gradient(120% 120% at 28% 22%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 42%),
+  radial-gradient(90% 90% at 72% 82%, rgba(0, 0, 0, .38), rgba(0, 0, 0, 0) 55%),
+  radial-gradient(140% 140% at 60% 40%, #ffd75e 0%, #e8a81c 45%, #9a6d06 100%); }
+.die--goagain { overflow: hidden; background:
+  radial-gradient(120% 120% at 28% 22%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 42%),
+  radial-gradient(90% 90% at 72% 82%, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0) 55%),
+  radial-gradient(140% 140% at 60% 40%, #4ecb7d 0%, #239551 45%, #135c31 100%); }
+.die.big { height: 52px; min-width: 52px; padding: 0 1px; }
 .die.big .ic { width: 22px; height: 22px; }
 .die.big b { font-size: 15px; }
-.die.mini { height: 38px; min-width: 38px; border-radius: 8px; }
+.die.mini { height: 38px; min-width: 38px; }
 .die.mini .ic { width: 20px; height: 20px; }
 .die.mini b { font-size: 14px; }
 /* the go-again die face reads "GO AGAIN", stacked like the real die */

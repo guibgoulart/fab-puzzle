@@ -765,12 +765,12 @@ function render() {
   };
   renderZone("hand", S.hand, "hand");
   renderZone("arsenal", S.ars ? [S.ars] : [], "ars");
-  // banished-but-playable: its own bottom tray, ALWAYS visible
+  // banished-but-playable: its own bottom tray, shown only when it has cards
   const bEl = $("banish"); bEl.innerHTML = "";
   zoneCards(bEl, S.ban, "ban", false);
   zoneCards(bEl, S.banChain, "banc", true);
   const banishN = bEl.childElementCount;
-  if (!banishN) bEl.innerHTML = '<span class="pill">— none —</span>';
+  $("banishTray").hidden = banishN === 0;
   $("banishCount").textContent = `${banishN} card${banishN === 1 ? "" : "s"}`;
 
   // piles: graveyard + pitch (face = last card in; click to browse)
