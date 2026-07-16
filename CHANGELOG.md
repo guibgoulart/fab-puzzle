@@ -27,6 +27,12 @@
   live segment, bottom-right) — earlier links keep their damage in the
   tooltip instead of half-covered dice; closed segments show no dice.
 - **GO AGAIN die text** nudged up 2px — it sat optically low.
+- **Fix: giant power coin covering the hero card** — `.heroslot img
+  { width: 100% }` also matched the buff badge's inline coin; the portrait
+  rule is now direct-child only and the badge icon is sized 14px. (Latent
+  since the playmat — the old washed-out raster made it invisible.)
+- **Pitch pip colors inverted**: black disc with a red swirl inside a red
+  ring (was red disc / black swirl).
 - **Power coin is stamped into the die face**: on dice the coin blends via
   `mix-blend-mode: multiply` (+contrast and a hairline bottom highlight),
   so its disc takes the die's gold and the ring/nib read as engraved; the

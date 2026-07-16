@@ -305,12 +305,14 @@ header .spacer, .topstrip .spacer { flex: 1; }
   overflow: hidden; border: 2px solid var(--zone-frame);
   box-shadow: 0 6px 22px rgba(0, 0, 0, .6), 0 0 0 4px rgba(0, 0, 0, .25);
 }
-.heroslot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* direct child only — the buff badge's inline icon must keep its own size */
+.heroslot > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .herobuff {
   position: absolute; bottom: 0; left: 0; right: 0; text-align: center;
   background: rgba(8, 8, 14, .85); color: var(--accent); font-weight: 700;
   font-size: var(--fs-s); padding: 3px 0;
 }
+.herobuff .ic { width: 14px; height: 14px; vertical-align: -3px; margin-left: 3px; }
 .wslot {
   position: relative; width: var(--matcard-w); aspect-ratio: 450/628; border-radius: 8px;
   border: 1px solid var(--zone-frame); background: rgba(0, 0, 0, .16); overflow: hidden;

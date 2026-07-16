@@ -66,13 +66,13 @@ const ICONS = {
   goagain: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   pitch: stroke(`<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.5 2.5l.8 3.8-3.8.8"/>`),
   resource: fill(swirl("currentColor")),
-  // the official pitch/resource pip: red disc with a black whirl through it
-  // (no other colors — see the enamel pin / card cost pips)
+  // the pitch/resource pip: black disc with a red whirl (inverted from the
+  // card-pip red-on-black ring at Guilherme's request)
   res:
     `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">` +
-    `<circle cx="12" cy="12" r="11.5" fill="#171114"/>` +
-    `<circle cx="12" cy="12" r="10.2" fill="#d8232f"/>` +
-    `<g transform="translate(12 12) scale(.88) translate(-12 -12)">${swirl("#171114")}</g>` +
+    `<circle cx="12" cy="12" r="11.5" fill="#d8232f"/>` +
+    `<circle cx="12" cy="12" r="10.2" fill="#171114"/>` +
+    `<g transform="translate(12 12) scale(.88) translate(-12 -12)">${swirl("#d8232f")}</g>` +
     `</svg>`,
   // wordmark: a torii gate for The Floating Dojo
   torii: stroke(`<path d="M2.5 5.5C8.5 3.5 15.5 3.5 21.5 5.5l-.7 2.5H3.2z"/><path d="M5.5 8v13M18.5 8v13M4 12.5h16M12 8v4.5"/>`),
