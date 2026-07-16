@@ -2,18 +2,15 @@
 
 ## v0.3.9-beta — 2026-07-16 — vector FaB symbols, pearl dice, tidier trays
 
-- **Power symbol is a real vector nib**: replaced the washed-out raster
-  extracted from Talishar (`assets/symbol-power.png`, now deleted along with
-  `tools/build-power-icon.ps1`) with a hand-drawn SVG pen nib — slit and
-  breather hole punched out, diagonal base cut, tip up-right like the
+- **Power symbol is a real vector spearhead**: replaced the washed-out
+  raster extracted from Talishar (`assets/symbol-power.png`, now deleted
+  along with `tools/build-power-icon.ps1`) with a hand-drawn SVG spearhead —
+  curved sides, concave base, slit punched out, tip up-right like the
   official die. Inherits `currentColor`, so it reads everywhere (dice, DMG
   plaque, hero buff, card stats).
 - **Resource swirl redrawn**: the pitch/energy symbol's three comma blades
   now wrap a ring like the official vortex instead of a detached fan; the
   floating-energy pip uses it too.
-- **Pearl dice**: die faces are squircles with a pearl-resin look (corner
-  highlight, opposite shade, layered radial gradients) modeled on real FaB
-  dice, replacing the flat linear gradient.
 - **Banished (playable) tray only shows when it has cards** (reverts the
   always-visible behavior from v0.3.8 — the empty "— none —" tray was noise).
 - Verified via headless-Edge screenshots (icon sheet + live board); golden

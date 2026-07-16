@@ -23,12 +23,11 @@ const swirl = (color) =>
   `<path d="${SWIRL_BLADE}" transform="rotate(240 12 12)"/>` +
   `</g>`;
 
-// The FaB power (attack) symbol: a pen nib pointing up-right — slit and
-// breather hole punched out via fill-rule, diagonal base cut like the die.
+// The FaB power (attack) symbol: a spearhead pointing up-right — curved
+// sides, concave base, and a slit punched out of the base via fill-rule.
 const NIB_PATH =
-  "M12 1 C10.2 6 7.2 8.6 6.4 12.2 C5.9 14.6 6.6 16.9 8.3 18.6 L15.7 18.6 " +
-  "C17.4 16.9 18.1 14.6 17.6 12.2 C16.8 8.6 13.8 6 12 1 Z " +
-  "M12 4.6 L12.7 6.7 L12.7 11.6 A2.2 2.2 0 1 1 11.3 11.6 L11.3 6.7 Z";
+  "M12 1.2 C13.6 7 16.2 12.4 18.9 18.2 Q12 14.4 5.1 18.2 C7.8 12.4 10.4 7 12 1.2 Z " +
+  "M11.4 10.5 L12.6 10.5 L12.6 16.2 Q12 15.9 11.4 16.2 Z";
 const nib =
   `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">` +
   `<g transform="rotate(45 12 12)">` +
